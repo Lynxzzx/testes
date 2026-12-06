@@ -61,7 +61,12 @@ export function UserMenu({ name, email, image }: { name: string; email: string; 
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => signOut({ callbackUrl: "/" })}>
+        <DropdownMenuItem
+          onSelect={async () => {
+            await signOut({ redirect: false });
+            window.location.assign("/");
+          }}
+        >
           <LogOut /> Sair
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -51,7 +51,11 @@ export function AuthForm({
     setError("");
     setLoading("google");
     try {
-      const res = await signIn("google", { callbackUrl });
+      const targetCallback =
+        callbackUrl.startsWith("/") && typeof window !== "undefined"
+          ? `${window.location.origin}${callbackUrl}`
+          : callbackUrl;
+      const res = await signIn("google", { callbackUrl: targetCallback });
       if (res?.error) {
         setError(ERRORS[res.error] ?? ERRORS.Default);
         setLoading(null);

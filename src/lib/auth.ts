@@ -4,6 +4,7 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
+import { SESSION_COOKIE_NAME, USE_SECURE_COOKIES } from "@/lib/auth-cookie";
 import { connectDB } from "@/lib/db";
 import { User } from "@/models/User";
 
@@ -58,12 +59,39 @@ export const AUTH_SECRET =
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
   secret: AUTH_SECRET,
+  useSecureCookies: USE_SECURE_COOKIES,
+  cookies: {
+    sessionToken: {
+      name: SESSION_COOKIE_NAME,
+      options: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: USE_SECURE_COOKIES,
+      },
+    },
+  },
   pages: {
     signIn: "/login",
     error: "/login",
   },
   providers,
   callbacks: {
+    async redirect({ url, baseUrl }) {
+      if (url.startsWith("/")) return `${baseUrl}${url}`;
+      try {
+        const target = new URL(url);
+        const base = new URL(baseUrl);
+        if (target.origin === base.origin) return url;
+        if (
+          /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(target.origin) &&
+          target.origin !== base.origin
+        ) {
+          return `${baseUrl}${target.pathname}${target.search}${target.hash}`;
+        }
+      } catch {}
+      return baseUrl;
+    },
     async signIn({ user, account }) {
       if (account?.provider === "google") {
         const email = user.email?.toLowerCase().trim();

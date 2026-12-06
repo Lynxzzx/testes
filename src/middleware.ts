@@ -1,4 +1,5 @@
 import { withAuth } from "next-auth/middleware";
+import { SESSION_COOKIE_NAME } from "@/lib/auth-cookie";
 
 const AUTH_SECRET =
   process.env.NEXTAUTH_SECRET ||
@@ -8,6 +9,11 @@ const AUTH_SECRET =
 export default withAuth({
   pages: { signIn: "/login" },
   secret: AUTH_SECRET,
+  cookies: {
+    sessionToken: {
+      name: SESSION_COOKIE_NAME,
+    },
+  },
 });
 
 export const config = {
