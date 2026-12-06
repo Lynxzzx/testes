@@ -13,7 +13,7 @@ import { getPlan, getUsage } from "@/lib/usage";
 import { cn, formatDate } from "@/lib/utils";
 import { Proposal } from "@/models/Proposal";
 
-export const metadata: Metadata = { title: "Propostas" };
+export const metadata: Metadata = { title: "Propostas enviadas" };
 
 const FILTERS: { value: string; label: string }[] = [
   { value: "", label: "Todas" },
@@ -71,35 +71,40 @@ export default async function DashboardPage({
   const isEmpty = allPeriodProposals.length === 0 && !q && !status;
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-10">
       <PageHeader
-        title="Propostas"
+        title="Propostas enviadas"
         description={
           usage.limit !== null
-            ? `${usage.remaining} de ${usage.limit} propostas restantes este mês`
+            ? `${usage.remaining} de ${usage.limit} propostas grátis restantes este mês`
             : "Propostas ilimitadas no plano Pro"
         }
         actions={
-          <Button asChild variant="brand">
-            <Link href="/dashboard/propostas/nova">
-              <Plus /> Nova proposta
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm" className="min-h-10 sm:min-h-9">
+              <Link href="/dashboard/crm">Ver em funil</Link>
+            </Button>
+            <Button asChild variant="brand" className="min-h-10 sm:min-h-9">
+              <Link href="/dashboard/propostas/nova">
+                <Plus /> Montar proposta agora (30s)
+              </Link>
+            </Button>
+          </div>
         }
       />
 
       {isEmpty ? (
-        <div className="mt-10 flex flex-col items-center rounded-xl border border-dashed bg-background px-6 py-16 text-center">
+        <div className="mt-8 flex flex-col items-center rounded-2xl border border-dashed bg-background px-6 py-14 text-center">
           <span className="flex size-12 items-center justify-center rounded-xl border bg-muted/50">
             <FileText className="size-6 text-brand" />
           </span>
           <h2 className="mt-5 text-lg font-semibold">Nenhuma proposta ainda</h2>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            Cole o brief de um cliente e gere sua primeira proposta comercial profissional em menos de 2 minutos.
+            Cole a mensagem que o cliente mandou no WhatsApp e veja sua proposta pronta em segundos.
           </p>
-          <Button asChild variant="brand" className="mt-6">
+          <Button asChild variant="brand" size="lg" className="mt-6 min-h-12">
             <Link href="/dashboard/propostas/nova">
-              <Plus /> Criar primeira proposta
+              <Plus /> Montar proposta agora (30s)
             </Link>
           </Button>
         </div>

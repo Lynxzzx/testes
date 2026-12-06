@@ -22,7 +22,18 @@ export async function POST(req: Request) {
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
-    await User.create({ name, email, passwordHash, provider: "credentials" });
+    await User.create({
+      name,
+      email,
+      passwordHash,
+      provider: "credentials",
+      onboarded: true,
+      company: {
+        name,
+        email,
+        responsible: name,
+      },
+    });
 
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (err) {

@@ -5,11 +5,26 @@ import { auth } from "@/lib/auth";
 
 export const metadata: Metadata = { title: "Criar conta" };
 
-export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ plano?: string }> }) {
-  const { plano } = await searchParams;
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plano?: string; error?: string }>;
+}) {
+  const { plano, error } = await searchParams;
   const session = await auth();
-  if (session?.user) redirect("/dashboard");
+  if (session?.user) redirect("/dashboard/propostas/nova");
 
-  const callbackUrl = plano === "pro" ? "/onboarding?next=/dashboard/plano" : "/onboarding";
-  return <AuthForm mode="register" googleEnabled={!!process.env.GOOGLE_CLIENT_ID} callbackUrl={callbackUrl} />;
+  const callbackUrl = plano === "pro" ? "/dashboard/plano" : "/dashboard/propostas/nova";
+  const googleEnabled = Boolean(
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+  );
+
+  return (
+    <AuthForm
+      mode="register"
+      googleEnabled={googleEnabled}
+      callbackUrl={callbackUrl}
+      initialError={error}
+    />
+  );
 }

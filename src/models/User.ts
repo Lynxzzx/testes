@@ -19,6 +19,16 @@ const CompanySchema = new Schema(
   { _id: false }
 );
 
+const ServiceItemSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 120 },
+    price: { type: Number, required: true, min: 0 },
+    unit: { type: String, enum: ["projeto", "mensal", "hora"], default: "projeto" },
+    description: { type: String, default: "", trim: true, maxlength: 300 },
+  },
+  { _id: false }
+);
+
 const UserSchema = new Schema(
   {
     name: { type: String, default: "" },
@@ -27,7 +37,7 @@ const UserSchema = new Schema(
     passwordHash: { type: String, select: false },
     provider: { type: String, enum: ["credentials", "google"], default: "credentials" },
 
-    onboarded: { type: Boolean, default: false },
+    onboarded: { type: Boolean, default: true },
     isAdmin: { type: Boolean, default: false },
 
     plan: { type: String, enum: ["free", "pro"], default: "free" },
@@ -42,6 +52,7 @@ const UserSchema = new Schema(
     },
 
     company: { type: CompanySchema, default: () => ({}) },
+    services: { type: [ServiceItemSchema], default: [] },
     preferences: {
       tone: { type: String, enum: ["formal", "consultivo", "direto"], default: "consultivo" },
     },
@@ -51,6 +62,7 @@ const UserSchema = new Schema(
 
 export type UserDoc = InferSchemaType<typeof UserSchema> & { _id: mongoose.Types.ObjectId };
 export type CompanyData = InferSchemaType<typeof CompanySchema>;
+export type ServiceItemData = InferSchemaType<typeof ServiceItemSchema>;
 
 export const User: Model<UserDoc> =
   (mongoose.models.User as Model<UserDoc>) || mongoose.model<UserDoc>("User", UserSchema);

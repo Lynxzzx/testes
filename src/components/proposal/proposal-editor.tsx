@@ -69,27 +69,13 @@ function buildDefaultWhatsappMessage(opts: {
   id: string;
   clientName?: string;
   title: string;
-  companyName?: string;
-  totalBrl: number;
   origin?: string;
 }): string {
   const greeting = opts.clientName?.trim()
-    ? `Olá, *${opts.clientName.trim()}*! Tudo bem?`
-    : "Olá! Tudo bem?";
-  const sender = opts.companyName?.trim() ? ` da *${opts.companyName.trim()}*` : "";
-  const totalPart =
-    opts.totalBrl > 0
-      ? `\n💰 *Investimento previsto:* ${formatBrl(opts.totalBrl)}`
-      : "";
-  const linkPart = opts.origin
-    ? `\n🔗 *Acesse e aprove online:* ${opts.origin}/p/${opts.id}`
-    : "";
-
-  return `${greeting}
-
-Acabei de estruturar a proposta comercial completa${sender} para o projeto *${opts.title.trim()}*, com escopo detalhado, cronograma de entregas e condições comerciais.${totalPart}${linkPart}
-
-Você pode visualizar pelo link acima (e aprovar em 1 clique) ou pelo PDF em anexo. Qualquer dúvida, fico à disposição! 🚀`;
+    ? `Oi, ${opts.clientName.trim()}!`
+    : "Oi!";
+  const link = opts.origin ? `${opts.origin}/p/${opts.id}` : `/p/${opts.id}`;
+  return `${greeting} Montei sua proposta certinha aqui, dá uma olhada: ${link}`;
 }
 
 export function ProposalEditor({ initial }: { initial: ProposalData }) {
@@ -115,8 +101,6 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
       id: initial.id,
       clientName: initial.clientName,
       title: initial.title,
-      companyName: initial.company?.name,
-      totalBrl: extractProposalTotalBrl(initial.content),
     })
   );
   const [whatsEdited, setWhatsEdited] = useState(false);
@@ -129,13 +113,11 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
           id: initial.id,
           clientName: initial.clientName,
           title,
-          companyName: initial.company?.name,
-          totalBrl,
           origin,
         })
       );
     }
-  }, [title, totalBrl, initial.id, initial.clientName, initial.company?.name, whatsEdited]);
+  }, [title, initial.id, initial.clientName, whatsEdited]);
 
   // Se a proposta ainda estiver gerando em background, busca atualizações periodicamente
   useEffect(() => {
@@ -246,8 +228,24 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
     const url = `${window.location.origin}/p/${initial.id}`;
     await navigator.clipboard.writeText(url);
     setCopiedLink(true);
-    toast.success("Link interativo copiado e negócio movido para 'Enviada' no CRM!");
+    toast.success("Link copiado! Agora é só colar para o cliente.");
     setTimeout(() => setCopiedLink(false), 2500);
+  }
+
+  async function handleSendWhatsApp() {
+    if (dirty || status === "draft") {
+      await saveChanges(status === "draft" ? "sent" : undefined, true);
+    }
+    const origin = window.location.origin;
+    const msg = whatsEdited
+      ? whatsMessage
+      : buildDefaultWhatsappMessage({
+          id: initial.id,
+          clientName: initial.clientName,
+          title,
+          origin,
+        });
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
   }
 
   async function handleCopy() {
@@ -279,13 +277,13 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
   const contactLine = [c?.email, c?.phone, c?.website].filter(Boolean).join("  ·  ");
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+    <div className="mx-auto max-w-7xl px-4 py-6 pb-36 sm:px-6 lg:py-8 lg:pb-12">
       {/* Barra superior */}
       <div className="flex flex-col gap-4 border-b pb-5 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <Link href="/dashboard" className="inline-flex items-center gap-1 hover:text-foreground">
-              <ArrowLeft className="size-3.5" /> Propostas
+              <ArrowLeft className="size-3.5" /> Propostas enviadas
             </Link>
             <span>/</span>
             <StatusSelect
@@ -298,17 +296,17 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
                 className="inline-flex items-center gap-1 rounded-md border border-sky-500/25 bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-700"
                 title={
                   initial.lastViewedAt
-                    ? `Última visualização pelo cliente em ${formatDate(initial.lastViewedAt, true)}`
+                    ? `Cliente abriu em ${formatDate(initial.lastViewedAt, true)}`
                     : undefined
                 }
               >
                 <Eye className="size-3" />
-                Visualizada pelo cliente ({initial.viewCount}x
+                Cliente abriu ({initial.viewCount}x
                 {initial.lastViewedAt ? ` · ${formatDate(initial.lastViewedAt, true)}` : ""})
               </span>
             )}
-            <span>· Atualizada em {formatDate(updatedAt, true)}</span>
-            {dirty && <span className="font-medium text-amber-600">· Alterações não salvas</span>}
+            <span className="hidden sm:inline">· Atualizada em {formatDate(updatedAt, true)}</span>
+            {dirty && <span className="font-medium text-amber-600">· Falta salvar</span>}
           </div>
           <Input
             value={title}
@@ -326,31 +324,9 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
             type="button"
             variant="outline"
             size="sm"
-            onClick={handleDuplicate}
-            disabled={duplicating || status === "generating"}
-            title="Criar uma cópia editável desta proposta"
-          >
-            {duplicating ? <Loader2 className="animate-spin" /> : <CopyPlus />}
-            Duplicar
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleCopy}
-            disabled={!content || status === "generating"}
-          >
-            {copied ? <Check /> : <Copy />}
-            Copiar
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
             onClick={() => saveChanges()}
             disabled={!dirty || saving || status === "generating"}
+            className="min-h-10 sm:min-h-9"
           >
             {saving ? <Loader2 className="animate-spin" /> : <Save />}
             Salvar
@@ -362,23 +338,21 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
             size="sm"
             onClick={handleCopyPublicLink}
             disabled={!content || status === "generating"}
-            className="border-brand/40 text-brand hover:bg-brand/10 hover:text-brand"
+            className="min-h-10 border-brand/40 text-brand hover:bg-brand/10 hover:text-brand sm:min-h-9"
           >
             {copiedLink ? <Check /> : <Link2 />}
-            Copiar Link Interativo
+            Copiar link
           </Button>
 
           <Button
             type="button"
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            asChild
-            title="Abrir página pública interativa em nova aba"
+            size="sm"
+            onClick={handleSendWhatsApp}
+            disabled={!content || status === "generating"}
+            className="min-h-10 bg-emerald-600 text-white hover:bg-emerald-700 sm:min-h-9"
           >
-            <Link href={`/p/${initial.id}`} target="_blank">
-              <ExternalLink className="size-4" />
-            </Link>
+            <MessageCircle />
+            Enviar no WhatsApp
           </Button>
 
           <Button
@@ -387,6 +361,7 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
             size="sm"
             onClick={handleDownloadPdf}
             disabled={!content || downloading || status === "generating"}
+            className="min-h-10 sm:min-h-9"
           >
             {downloading ? <Loader2 className="animate-spin" /> : <Download />}
             Baixar PDF
@@ -396,7 +371,44 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
             type="button"
             variant="ghost"
             size="icon"
-            className="size-8 text-muted-foreground hover:text-destructive"
+            className="size-9"
+            asChild
+            title="Ver como o cliente recebe no celular"
+          >
+            <Link href={`/p/${initial.id}`} target="_blank">
+              <ExternalLink className="size-4" />
+            </Link>
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-9 text-muted-foreground hover:text-foreground"
+            onClick={handleDuplicate}
+            disabled={duplicating || status === "generating"}
+            title="Duplicar proposta"
+          >
+            {duplicating ? <Loader2 className="size-4 animate-spin" /> : <CopyPlus className="size-4" />}
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-9 text-muted-foreground hover:text-foreground"
+            onClick={handleCopy}
+            disabled={!content || status === "generating"}
+            title="Copiar texto"
+          >
+            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+          </Button>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-9 text-muted-foreground hover:text-destructive"
             onClick={handleDelete}
             title="Excluir proposta"
           >
@@ -417,220 +429,321 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
         </div>
       )}
 
-      {/* Radar Privado de Riscos e Oportunidades (visível apenas no painel do autor) */}
+      {/* Alertas no mobile (no desktop fica fixo na coluna lateral direita) */}
       {status !== "generating" && content && (
-        <RiskRadarCard
-          items={initial.riskRadar}
-          brief={initial.brief}
-          content={content}
-          onInsertClause={(nextMd) => {
-            setContent(nextMd);
-            setDirty(true);
-          }}
-        />
-      )}
-
-      {/* Alternador de modos de revisão/edição */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-lg border bg-background p-1">
-          <button
-            type="button"
-            onClick={() => setMode("sections")}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
-              mode === "sections" && "bg-accent text-foreground"
-            )}
-          >
-            <LayoutList className="size-3.5" /> Revisar por Seções
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("preview")}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
-              mode === "preview" && "bg-accent text-foreground"
-            )}
-          >
-            <Eye className="size-3.5" /> Prévia Folha PDF
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("edit")}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
-              mode === "edit" && "bg-accent text-foreground"
-            )}
-          >
-            <PencilLine className="size-3.5" /> Markdown Completo
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("split")}
-            className={cn(
-              "hidden items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground lg:inline-flex",
-              mode === "split" && "bg-accent text-foreground"
-            )}
-          >
-            <Columns2 className="size-3.5" /> Lado a lado
-          </button>
-        </div>
-
-        {initial.watermark ? (
-          <Link href="/dashboard/plano" className="text-xs text-muted-foreground hover:text-brand">
-            PDF com marca d&apos;água · <span className="font-medium text-brand">Remover no Pro →</span>
-          </Link>
-        ) : (
-          <span className="text-xs font-medium text-emerald-700">
-            ✓ PDF White-Label ativo (sem marca d&apos;água)
-          </span>
-        )}
-      </div>
-
-      {/* Área principal */}
-      <div className={cn("mt-4 grid gap-6", mode === "split" && "lg:grid-cols-2")}>
-        {mode === "sections" && (
-          <SectionEditor
-            proposalId={initial.id}
+        <div className="lg:hidden">
+          <RiskRadarCard
+            items={initial.riskRadar}
+            brief={initial.brief}
             content={content}
-            disabled={status === "generating"}
-            brandColor={brandColor}
-            onChange={(nextMd) => {
+            onInsertClause={(nextMd) => {
               setContent(nextMd);
               setDirty(true);
             }}
           />
-        )}
+        </div>
+      )}
 
-        {(mode === "edit" || mode === "split") && (
-          <div className="flex flex-col rounded-xl border bg-background shadow-xs">
-            <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
-              <span>Editor Markdown</span>
-              <span>{content.length.toLocaleString("pt-BR")} caracteres</span>
+      {/* Grid principal: Proposta editável à esquerda + Painel de envio & alertas no desktop */}
+      <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_350px] lg:items-start">
+        <div className="min-w-0">
+          {/* Alternador de modos de revisão/edição */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap rounded-lg border bg-background p-1">
+              <button
+                type="button"
+                onClick={() => setMode("sections")}
+                className={cn(
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
+                  mode === "sections" && "bg-accent text-foreground"
+                )}
+              >
+                <LayoutList className="size-3.5" /> Editar direto
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("preview")}
+                className={cn(
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
+                  mode === "preview" && "bg-accent text-foreground"
+                )}
+              >
+                <Eye className="size-3.5" /> Prévia PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("edit")}
+                className={cn(
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
+                  mode === "edit" && "bg-accent text-foreground"
+                )}
+              >
+                <PencilLine className="size-3.5" /> Texto completo
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode("split")}
+                className={cn(
+                  "hidden min-h-9 items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground xl:inline-flex",
+                  mode === "split" && "bg-accent text-foreground"
+                )}
+              >
+                <Columns2 className="size-3.5" /> Lado a lado
+              </button>
             </div>
-            <Textarea
-              value={content}
-              onChange={(e) => {
-                setContent(e.target.value);
-                setDirty(true);
-              }}
-              disabled={status === "generating"}
-              placeholder="Escreva ou edite o conteúdo da proposta em Markdown..."
-              className="min-h-[720px] flex-1 resize-y rounded-none border-0 p-5 font-mono text-sm leading-relaxed shadow-none focus-visible:ring-0"
-            />
-          </div>
-        )}
 
-        {(mode === "preview" || mode === "split") && (
-          <div className="relative overflow-hidden rounded-xl border bg-white shadow-sm">
-            {/* Simulação de folha A4 do PDF */}
-            <div
-              className="flex items-center justify-between gap-4 border-b px-6 py-5 sm:px-12"
-              style={{ borderBottomColor: brandColor }}
-            >
-              <div className="flex items-center gap-3">
-                {c?.logo ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.logo} alt="" className="max-h-9 max-w-[120px] object-contain" />
-                ) : null}
-                <div>
-                  <span className="block text-sm font-semibold text-slate-900">
-                    {c?.name || "Proposta Comercial"}
-                  </span>
-                  {c?.name && (
-                    <span
-                      className="block text-[10px] font-medium uppercase tracking-wider"
-                      style={{ color: brandColor }}
-                    >
-                      Proposta Comercial
-                    </span>
+            {initial.watermark ? (
+              <Link href="/dashboard/plano" className="text-xs text-muted-foreground hover:text-brand">
+                PDF com marca d&apos;água · <span className="font-medium text-brand">Tirar no Pro →</span>
+              </Link>
+            ) : (
+              <span className="text-xs font-medium text-emerald-700">
+                ✓ PDF sem marca d&apos;água
+              </span>
+            )}
+          </div>
+
+          {/* Área de edição/prévia */}
+          <div className={cn("mt-4 grid gap-6", mode === "split" && "xl:grid-cols-2")}>
+            {mode === "sections" && (
+              <SectionEditor
+                proposalId={initial.id}
+                content={content}
+                disabled={status === "generating"}
+                brandColor={brandColor}
+                onChange={(nextMd) => {
+                  setContent(nextMd);
+                  setDirty(true);
+                }}
+              />
+            )}
+
+            {(mode === "edit" || mode === "split") && (
+              <div className="flex flex-col rounded-xl border bg-background shadow-xs">
+                <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-2 text-xs text-muted-foreground">
+                  <span>Texto completo</span>
+                  <span>{content.length.toLocaleString("pt-BR")} caracteres</span>
+                </div>
+                <Textarea
+                  value={content}
+                  onChange={(e) => {
+                    setContent(e.target.value);
+                    setDirty(true);
+                  }}
+                  disabled={status === "generating"}
+                  placeholder="Edite aqui o texto da proposta..."
+                  className="min-h-[640px] flex-1 resize-y rounded-none border-0 p-5 font-mono text-sm leading-relaxed shadow-none focus-visible:ring-0"
+                />
+              </div>
+            )}
+
+            {(mode === "preview" || mode === "split") && (
+              <div className="relative overflow-hidden rounded-xl border bg-white shadow-sm">
+                <div
+                  className="flex items-center justify-between gap-4 border-b px-6 py-5 sm:px-10"
+                  style={{ borderBottomColor: brandColor }}
+                >
+                  <div className="flex items-center gap-3">
+                    {c?.logo ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={c.logo} alt="" className="max-h-9 max-w-[120px] object-contain" />
+                    ) : null}
+                    <div>
+                      <span className="block text-sm font-semibold text-slate-900">
+                        {c?.name || "Proposta Comercial"}
+                      </span>
+                      {c?.name && (
+                        <span
+                          className="block text-[10px] font-medium uppercase tracking-wider"
+                          style={{ color: brandColor }}
+                        >
+                          Proposta Comercial
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right text-xs text-slate-500">
+                    {c?.cnpj && <p className="font-medium text-slate-700">CNPJ: {c.cnpj}</p>}
+                    {c?.address && <p>{c.address}</p>}
+                  </div>
+                </div>
+
+                <div className="px-5 py-7 sm:px-10 sm:py-9">
+                  <div
+                    className="mb-4 h-1 w-11 rounded-full"
+                    style={{ backgroundColor: brandColor }}
+                  />
+                  {content ? (
+                    <Markdown
+                      content={content}
+                      streaming={status === "generating"}
+                      brandColor={brandColor}
+                    />
+                  ) : (
+                    <p className="py-12 text-center text-sm text-muted-foreground">
+                      {status === "generating" ? "Escrevendo proposta…" : "Nenhum conteúdo disponível."}
+                    </p>
                   )}
                 </div>
-              </div>
-              <div className="text-right text-xs text-slate-500">
-                {c?.cnpj && <p className="font-medium text-slate-700">CNPJ: {c.cnpj}</p>}
-                {c?.address && <p>{c.address}</p>}
-              </div>
-            </div>
 
-            <div className="px-6 py-8 sm:px-12 sm:py-10">
-              <div
-                className="mb-4 h-1 w-11 rounded-full"
-                style={{ backgroundColor: brandColor }}
-              />
-              {content ? (
-                <Markdown
-                  content={content}
-                  streaming={status === "generating"}
-                  brandColor={brandColor}
-                />
-              ) : (
-                <p className="py-12 text-center text-sm text-muted-foreground">
-                  {status === "generating" ? "Gerando proposta…" : "Nenhum conteúdo disponível."}
-                </p>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between border-t bg-slate-50/60 px-6 py-4 text-xs text-slate-500 sm:px-12">
-              <span>
-                {contactLine || c?.name || ""}
-                {initial.watermark ? " · Gerado via Propoz • usepropoz.com.br" : ""}
-              </span>
-              <span>PDF A4</span>
-            </div>
+                <div className="flex items-center justify-between border-t bg-slate-50/60 px-6 py-4 text-xs text-slate-500 sm:px-10">
+                  <span>
+                    {contactLine || c?.name || ""}
+                    {initial.watermark ? " · Gerado via Propoz • usepropoz.com.br" : ""}
+                  </span>
+                  <span>PDF A4</span>
+                </div>
+              </div>
+            )}
           </div>
+
+          {/* Card WhatsApp no mobile/tablet */}
+          {content && status !== "generating" && (
+            <section className="mt-6 rounded-xl border bg-background p-4 shadow-xs sm:p-6 lg:hidden">
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
+                    <MessageCircle className="size-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-semibold">Enviar para o cliente</h3>
+                    <p className="text-xs text-muted-foreground">
+                      Já vai com o link da proposta e o botão pro cliente aprovar no celular.
+                    </p>
+                  </div>
+                </div>
+
+                <Textarea
+                  value={whatsMessage}
+                  onChange={(e) => {
+                    setWhatsMessage(e.target.value);
+                    setWhatsEdited(true);
+                  }}
+                  rows={3}
+                  className="bg-muted/20 leading-relaxed"
+                />
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Button type="button" variant="outline" className="min-h-11" onClick={handleCopyWhats}>
+                    {copiedWhats ? <Check className="text-emerald-600" /> : <Copy />}
+                    Copiar texto
+                  </Button>
+                  <Button
+                    type="button"
+                    className="min-h-11 bg-emerald-600 text-white hover:bg-emerald-700"
+                    onClick={handleSendWhatsApp}
+                  >
+                    <MessageCircle /> Enviar no WhatsApp
+                  </Button>
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
+
+        {/* Painel lateral fixo no Desktop (Alertas + Envio WhatsApp) */}
+        {status !== "generating" && content && (
+          <aside className="hidden space-y-5 lg:sticky lg:top-6 lg:block">
+            <div className="rounded-xl border bg-background p-4 shadow-xs">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Enviar para o cliente</h3>
+                {totalBrl > 0 && (
+                  <span className="font-mono text-sm font-bold text-brand">
+                    {formatBrl(totalBrl)}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Inclui página interativa e botão pro cliente aprovar no celular em 1 clique.
+              </p>
+
+              <div className="mt-3.5 space-y-2">
+                <Button
+                  type="button"
+                  onClick={handleSendWhatsApp}
+                  className="h-11 w-full bg-emerald-600 font-semibold text-white hover:bg-emerald-700"
+                >
+                  <MessageCircle /> Enviar no WhatsApp
+                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCopyPublicLink}
+                    className="h-9"
+                  >
+                    {copiedLink ? <Check /> : <Link2 />}
+                    Copiar link
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" asChild className="h-9">
+                    <Link href={`/p/${initial.id}`} target="_blank">
+                      <ExternalLink /> Ver link
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+
+              <div className="mt-3.5 border-t pt-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-muted-foreground">
+                    Mensagem pronta:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyWhats}
+                    className="text-[11px] font-medium text-brand hover:underline"
+                  >
+                    {copiedWhats ? "Copiada!" : "Copiar texto"}
+                  </button>
+                </div>
+                <Textarea
+                  value={whatsMessage}
+                  onChange={(e) => {
+                    setWhatsMessage(e.target.value);
+                    setWhatsEdited(true);
+                  }}
+                  rows={3}
+                  className="mt-1.5 min-h-20 bg-muted/20 text-xs leading-relaxed"
+                />
+              </div>
+            </div>
+
+            <RiskRadarCard
+              compact
+              items={initial.riskRadar}
+              brief={initial.brief}
+              content={content}
+              onInsertClause={(nextMd) => {
+                setContent(nextMd);
+                setDirty(true);
+              }}
+            />
+          </aside>
         )}
       </div>
 
-      {/* Card de Mensagem Pronta para WhatsApp pós-geração */}
-      {content && status !== "generating" && (
-        <section className="mt-8 rounded-xl border bg-background p-5 shadow-xs sm:p-6">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-2.5">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
-                <MessageCircle className="size-5" />
-              </span>
-              <div>
-                <h3 className="text-sm font-semibold">
-                  Mensagem pronta para enviar no WhatsApp
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  Copie o texto abaixo e envie junto com o PDF baixado para o seu cliente.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={handleCopyWhats}>
-                {copiedWhats ? <Check className="text-emerald-600" /> : <Copy />}
-                Copiar mensagem para WhatsApp
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="bg-emerald-600 text-white hover:bg-emerald-700"
-                asChild
-              >
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(whatsMessage)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <MessageCircle /> Abrir no WhatsApp
-                </a>
-              </Button>
-            </div>
-          </div>
-
-          <Textarea
-            value={whatsMessage}
-            onChange={(e) => {
-              setWhatsMessage(e.target.value);
-              setWhatsEdited(true);
-            }}
-            rows={5}
-            className="mt-4 bg-muted/20 text-sm leading-relaxed"
-          />
-        </section>
+      {/* Barra fixa inferior no celular (alcançável pelo polegar, acima da MobileBottomNav) */}
+      {status !== "generating" && content && (
+        <div className="fixed inset-x-0 bottom-14 z-30 flex items-center gap-2 border-t bg-background/95 px-4 py-2.5 shadow-lg backdrop-blur lg:hidden">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleCopyPublicLink}
+            className="h-11 flex-1 border-brand/40 text-brand"
+          >
+            {copiedLink ? <Check /> : <Link2 />}
+            Copiar link
+          </Button>
+          <Button
+            type="button"
+            onClick={handleSendWhatsApp}
+            className="h-11 flex-[1.4] bg-emerald-600 font-semibold text-white hover:bg-emerald-700"
+          >
+            <MessageCircle />
+            Enviar no WhatsApp
+          </Button>
+        </div>
       )}
     </div>
   );

@@ -3,10 +3,11 @@
 import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { BarChart3, CalendarRange } from "lucide-react";
+import { BarChart3, CalendarRange, Star } from "lucide-react";
 import { sanitizeProposalMarkdown } from "@/lib/ai/prompts";
 import {
   extractInvestmentChart,
+  extractPackagesComparison,
   extractTimelineChart,
   formatBrl,
 } from "@/lib/proposal-charts";
@@ -102,12 +103,71 @@ export function Markdown({
           },
           table({ node, children, ...props }) {
             const { headers, rows } = parseHastTable(node as unknown as HastNode);
-            const investment = !streaming ? extractInvestmentChart(headers, rows) : null;
-            const timeline = !streaming && !investment ? extractTimelineChart(headers, rows) : null;
+            const packages = !streaming ? extractPackagesComparison(headers, rows) : null;
+            const investment = !streaming && !packages ? extractInvestmentChart(headers, rows) : null;
+            const timeline =
+              !streaming && !packages && !investment
+                ? extractTimelineChart(headers, rows)
+                : null;
+
+            if (packages) {
+              return (
+                <div className="not-prose my-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {packages.map((pkg, idx) => (
+                    <div
+                      key={`${idx}-${pkg.name}`}
+                      className={cn(
+                        "relative flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition-all",
+                        pkg.recommended ? "ring-2 shadow-md" : "border-slate-200"
+                      )}
+                      style={
+                        pkg.recommended
+                          ? { borderColor: brandColor, boxShadow: `0 8px 24px -8px ${brandColor}35` }
+                          : undefined
+                      }
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-base font-semibold text-slate-900">{pkg.name}</span>
+                          {pkg.recommended && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                              style={{ backgroundColor: brandColor }}
+                            >
+                              <Star className="size-3 fill-current" /> Recomendada
+                            </span>
+                          )}
+                        </div>
+                        {pkg.description && (
+                          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                            {pkg.description}
+                          </p>
+                        )}
+                      </div>
+                      <div className="mt-5 border-t pt-4">
+                        <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                          Investimento
+                        </span>
+                        <span
+                          className="mt-0.5 block font-mono text-xl font-bold"
+                          style={{ color: pkg.recommended ? brandColor : "#0f172a" }}
+                        >
+                          {pkg.priceText}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            }
 
             return (
               <div className="my-6 space-y-4">
-                <table {...props}>{children}</table>
+                <div className="w-full overflow-x-auto rounded-lg border">
+                  <table className="!my-0 !border-0" {...props}>
+                    {children}
+                  </table>
+                </div>
 
                 {investment && (
                   <div className="not-prose rounded-xl border bg-slate-50/80 p-4 sm:p-5">

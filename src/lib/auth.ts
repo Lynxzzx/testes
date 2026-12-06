@@ -41,6 +41,11 @@ if (process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET) {
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      authorization: {
+        params: {
+          prompt: "select_account",
+        },
+      },
     })
   );
 }
@@ -61,20 +66,36 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async signIn({ user, account }) {
       if (account?.provider === "google") {
-        if (!user.email) return false;
-        await connectDB();
-        await User.findOneAndUpdate(
-          { email: user.email.toLowerCase() },
-          {
-            $setOnInsert: {
-              email: user.email.toLowerCase(),
-              name: user.name ?? "",
+        const email = user.email?.toLowerCase().trim();
+        if (!email) return false;
+        try {
+          await connectDB();
+          const existing = await User.findOne({ email }).lean();
+          const googleName = user.name?.trim() ?? "";
+
+          if (existing) {
+            const set: Record<string, unknown> = { onboarded: true };
+            if (user.image) set.image = user.image;
+            if (!existing.name && googleName) set.name = googleName;
+            await User.updateOne({ _id: existing._id }, { $set: set });
+          } else {
+            await User.create({
+              email,
+              name: googleName,
+              image: user.image ?? "",
               provider: "google",
-            },
-            $set: { image: user.image ?? "" },
-          },
-          { upsert: true, new: true }
-        );
+              onboarded: true,
+              company: {
+                name: googleName,
+                email,
+                responsible: googleName,
+              },
+            });
+          }
+        } catch (err) {
+          console.error("[auth] erro ao sincronizar login Google:", err);
+          return false;
+        }
       }
       return true;
     },
@@ -83,10 +104,16 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         if (account?.provider === "google") {
           await connectDB();
-          const dbUser = await User.findOne({ email: user.email?.toLowerCase() }).lean();
-          if (dbUser) token.uid = dbUser._id.toString();
+          const dbUser = await User.findOne({ email: user.email?.toLowerCase().trim() }).lean();
+          if (dbUser) {
+            token.uid = dbUser._id.toString();
+            token.name = dbUser.name || user.name || token.name;
+            token.picture = dbUser.image || user.image || token.picture;
+          }
         } else {
           token.uid = user.id;
+          token.name = user.name || token.name;
+          token.picture = user.image || token.picture;
         }
       }
       return token;

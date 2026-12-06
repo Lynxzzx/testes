@@ -19,6 +19,20 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
+function deriveFallbackTitle(brief: string, clientName?: string): string {
+  const firstLine = brief
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^[-*•\s]+/, "").trim())
+    .find(Boolean) ?? "Nova Proposta Comercial";
+  const short = firstLine.length > 56 ? `${firstLine.slice(0, 53).trim()}...` : firstLine;
+  return clientName?.trim() ? `${clientName.trim()} — ${short}` : short;
+}
+
+function extractH1Title(markdown: string): string {
+  const m = markdown.match(/^#\s+(.+)$/m);
+  return m?.[1]?.replace(/\*\*/g, "").trim().slice(0, 160) ?? "";
+}
+
 export async function POST(req: Request) {
   const session = await auth();
   const userId = session?.user?.id;
@@ -29,6 +43,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
   }
   const input = parsed.data;
+  const hasExplicitTitle = Boolean(input.title.trim());
+  const initialTitle = input.title.trim() || deriveFallbackTitle(input.brief, input.clientName);
 
   await connectDB();
   const user = await User.findById(userId).lean();
@@ -80,16 +96,31 @@ export async function POST(req: Request) {
     }
   }
 
+  const resolvedCompany = {
+    name: input.company?.name || user.company?.name || user.name || "",
+    cnpj: input.company?.cnpj || user.company?.cnpj || "",
+    email: input.company?.email || user.company?.email || user.email || "",
+    phone: input.company?.phone || user.company?.phone || "",
+    website: input.company?.website || user.company?.website || "",
+    address: input.company?.address || user.company?.address || "",
+    responsible: input.company?.responsible || user.company?.responsible || user.name || "",
+    about: input.company?.about || user.company?.about || "",
+    differentials: input.company?.differentials || user.company?.differentials || "",
+    logo: user.company?.logo ?? "",
+    brandColor: user.company?.brandColor || "#4f46e5",
+  };
+
   const proposal = await Proposal.create({
     user: userId,
     ...(linkedClientId ? { clientId: linkedClientId } : {}),
-    title: input.title,
+    title: initialTitle,
     clientName: input.clientName,
     brief: input.brief,
     tone: input.tone,
     customInstructions: input.customInstructions ?? "",
     sections: input.sections,
     suggestMarketPricing: input.suggestMarketPricing ?? false,
+    includePackages: input.includePackages ?? false,
     crmStage: "created",
     temperature: "warm",
     fastCloseEnabled: input.fastCloseEnabled ?? false,
@@ -98,11 +129,7 @@ export async function POST(req: Request) {
       ? computeFastCloseDeadline(input.fastCloseWindow)
       : undefined,
     fastCloseBonus: input.fastCloseEnabled ? input.fastCloseBonus : "",
-    company: {
-      ...input.company,
-      logo: user.company?.logo ?? "",
-      brandColor: user.company?.brandColor || "#4f46e5",
-    },
+    company: resolvedCompany,
     status: "generating",
   });
 
@@ -110,7 +137,18 @@ export async function POST(req: Request) {
   let model: string;
   let stream: AsyncGenerator<string>;
   try {
-    const messages = buildProposalMessages(input);
+    const userServices = (user.services ?? []).map((s) => ({
+      name: s.name,
+      price: s.price,
+      unit: s.unit as "projeto" | "mensal" | "hora",
+      description: s.description ?? "",
+    }));
+    const messages = buildProposalMessages({
+      ...input,
+      title: input.title,
+      company: resolvedCompany,
+      userServices,
+    });
     // Não repassamos req.signal: se o usuário sair da página, a geração continua e é salva.
     ({ model, stream } = await streamChatWithFallback(messages));
   } catch (err) {
@@ -150,9 +188,12 @@ export async function POST(req: Request) {
         const { cleanMarkdown: finalContent, riskRadar } = extractRiskRadarFromOutput(content);
         if (finalContent.length < 100) throw new AIError("A IA retornou uma resposta muito curta.");
         const dealValue = extractProposalTotalBrl(finalContent);
+        const generatedH1 = !hasExplicitTitle ? extractH1Title(finalContent) : "";
+        const finalTitle = generatedH1 || initialTitle;
         await Proposal.updateOne(
           { _id: proposal._id },
           {
+            title: finalTitle,
             content: finalContent,
             riskRadar,
             dealValue,
@@ -168,7 +209,7 @@ export async function POST(req: Request) {
           proposal: proposal._id,
           type: "proposal_created",
           title: "Proposta comercial gerada com IA",
-          description: `${input.title}${trimmedClientName ? ` · Cliente: ${trimmedClientName}` : ""}`,
+          description: `${finalTitle}${trimmedClientName ? ` · Cliente: ${trimmedClientName}` : ""}`,
         }).catch(() => {});
       } catch (err) {
         console.error("[generate] erro durante o stream", err);

@@ -8,37 +8,39 @@ export function Hero() {
       <div className="bg-grid pointer-events-none absolute inset-0 -z-10" />
       <div className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-brand/15 blur-[120px]" />
 
-      <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24">
+      <div className="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 sm:pb-20 sm:pt-20">
         <div className="mx-auto max-w-3xl text-center">
           <a
             href="#como-funciona"
-            className="mb-6 inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-1 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur hover:text-foreground"
+            className="mb-5 inline-flex items-center gap-2 rounded-full border bg-background/80 px-3.5 py-1.5 text-xs font-medium text-muted-foreground shadow-xs backdrop-blur hover:text-foreground"
           >
             <Sparkles className="size-3.5 text-brand" />
-            Propostas geradas por IA, em português
+            Entre com Google em 1 clique · Sem configuração
             <ArrowRight className="size-3" />
           </a>
-          <h1 className="text-balance text-4xl font-semibold tracking-tight sm:text-6xl">
-            Do brief à proposta comercial em PDF em{" "}
-            <span className="bg-gradient-to-r from-brand to-violet-500 bg-clip-text text-transparent">2 minutos</span>
+          <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-6xl">
+            Da mensagem no WhatsApp à proposta pronta em{" "}
+            <span className="bg-gradient-to-r from-brand to-violet-500 bg-clip-text text-transparent">30 segundos</span>
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg text-muted-foreground">
-            Cole o brief do cliente e os dados da sua empresa. A Propoz escreve uma proposta completa, com escopo,
-            cronograma, investimento, link interativo com assinatura digital e CRM integrado.
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base text-muted-foreground sm:mt-6 sm:text-lg">
+            Cole a mensagem do cliente, ajuste seu valor na hora e mande o link direto no WhatsApp com botão pro cliente aprovar no celular.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button asChild size="lg" variant="brand" className="w-full sm:w-auto">
+            <Button asChild size="lg" variant="brand" className="h-12 w-full text-base sm:h-11 sm:w-auto sm:text-sm">
               <Link href="/cadastro">
-                Criar minha primeira proposta <ArrowRight />
+                Montar proposta grátis agora <ArrowRight />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline" className="w-full sm:w-auto">
+            <Button asChild size="lg" variant="outline" className="h-12 w-full text-base sm:h-11 sm:w-auto sm:text-sm">
               <a href="#exemplos">Ver exemplos</a>
             </Button>
           </div>
-          <p className="mt-4 flex items-center justify-center gap-4 text-xs text-muted-foreground">
+          <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="size-3.5 text-emerald-600" /> 3 propostas grátis por mês
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <CheckCircle2 className="size-3.5 text-emerald-600" /> Entra direto com Google
             </span>
             <span className="inline-flex items-center gap-1">
               <CheckCircle2 className="size-3.5 text-emerald-600" /> Sem cartão de crédito
@@ -65,18 +67,17 @@ function HeroDemo() {
         <div className="grid gap-2 p-2 md:grid-cols-2">
           {/* Entrada */}
           <div className="rounded-xl border bg-muted/40 p-5">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Brief do cliente</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Mensagem do cliente</p>
             <div className="mt-3 rounded-lg border bg-background p-4 text-sm leading-relaxed text-muted-foreground">
-              &ldquo;Somos uma rede de 4 clínicas odontológicas em Curitiba. Queremos um site novo com agendamento online,
-              integração com WhatsApp e SEO local. Orçamento até R$ 18 mil, lançamento em 2 meses.&rdquo;
+              &ldquo;Oi! Somos uma rede de 4 clínicas em Curitiba. Precisamos de um site novo com agendamento no WhatsApp e aparecer no Google. Dá pra entregar em 2 meses?&rdquo;
             </div>
-            <p className="mt-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Sua empresa</p>
+            <p className="mt-5 text-xs font-medium uppercase tracking-wider text-muted-foreground">Seus serviços salvos</p>
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              <div className="rounded-lg border bg-background px-3 py-2">Pixel Studio Ltda.</div>
-              <div className="rounded-lg border bg-background px-3 py-2">12.345.678/0001-90</div>
+              <div className="rounded-lg border bg-background px-3 py-2">Site + WhatsApp</div>
+              <div className="rounded-lg border bg-background px-3 py-2 font-mono font-medium">R$ 15.300</div>
             </div>
             <div className="mt-5 flex flex-wrap gap-2">
-              {["Consultivo", "Escopo", "Cronograma", "Investimento"].map((t, i) => (
+              {["Alertas pra não trabalhar de graça", "3 pacotes", "WhatsApp"].map((t, i) => (
                 <span
                   key={t}
                   className={
@@ -90,7 +91,7 @@ function HeroDemo() {
               ))}
             </div>
             <div className="mt-6 flex h-10 items-center justify-center gap-2 rounded-md bg-brand text-sm font-medium text-white">
-              <Sparkles className="size-4" /> Gerar proposta
+              <Sparkles className="size-4" /> Montar proposta agora (30s)
             </div>
           </div>
 

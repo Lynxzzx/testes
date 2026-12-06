@@ -42,6 +42,52 @@ export function formatBrl(amount: number): string {
   }).format(amount);
 }
 
+export type PackageOption = {
+  name: string;
+  description: string;
+  priceText: string;
+  amount: number | null;
+  recommended: boolean;
+};
+
+/**
+ * Detecta tabelas comparativas de 2 ou 3 pacotes (Básica / Recomendada / Completa)
+ * para renderizar cartões lado a lado no desktop e empilhados no celular.
+ */
+export function extractPackagesComparison(
+  headers: string[],
+  rows: string[][]
+): PackageOption[] | null {
+  if (headers.length < 2 || rows.length < 2 || rows.length > 4) return null;
+
+  const headerJoined = headers.join(" ").toLowerCase();
+  const hasPackageHeader = /pacote|opç|opc|plano|nível|nivel/i.test(headerJoined);
+  const packageRowCount = rows.filter((r) =>
+    /b[áa]sic|essencial|recomendad|intermedi|complet|premium|avançad/i.test(
+      stripMarkdown(r[0] ?? "")
+    )
+  ).length;
+
+  if (!hasPackageHeader && packageRowCount < 2) return null;
+  if (packageRowCount < 2) return null;
+
+  return rows.map((row) => {
+    const rawName = stripMarkdown(row[0] ?? "");
+    const recommended = /recomendad|⭐|ideal|mais escolh/i.test(rawName);
+    const cleanName = rawName.replace(/⭐/g, "").trim();
+    const description = row.length >= 3 ? stripMarkdown(row[1] ?? "") : "";
+    const priceText = stripMarkdown(row[row.length - 1] ?? "");
+    const amount = parseBrlAmount(priceText);
+    return {
+      name: cleanName || "Opção",
+      description,
+      priceText,
+      amount,
+      recommended,
+    };
+  });
+}
+
 /**
  * Analisa uma tabela Markdown e, se for uma tabela de Investimento (com valores R$),
  * retorna as fatias percentuais de cada item para renderizar um gráfico de distribuição.
@@ -51,6 +97,7 @@ export function extractInvestmentChart(
   rows: string[][]
 ): { items: InvestmentSlice[]; total: number } | null {
   if (headers.length < 2 || rows.length < 2) return null;
+  if (extractPackagesComparison(headers, rows)) return null;
 
   const headerJoined = headers.join(" ").toLowerCase();
   const looksLikeInvestment =
@@ -200,8 +247,10 @@ export function extractProposalTotalBrl(markdown: string): number {
     }
   }
 
-  // 2. Soma as linhas da tabela de investimento caso não tenha linha Total explícita
+  // 2. Se for tabela comparativa de pacotes, retorna o valor da opção Recomendada (ou da primeira)
   let inInvestmentSection = false;
+  let recommendedPkgVal = 0;
+  let firstPkgVal = 0;
   let sum = 0;
   for (const line of lines) {
     if (/^##\s+/i.test(line)) {
@@ -215,9 +264,16 @@ export function extractProposalTotalBrl(markdown: string): number {
         .filter(Boolean);
       if (cells.length >= 2) {
         const val = parseBrlAmount(cells[cells.length - 1]);
-        if (val !== null && val > 0) sum += val;
+        if (val !== null && val > 0) {
+          if (/b[áa]sic|essencial|recomendad|complet|premium/i.test(cells[0])) {
+            if (!firstPkgVal) firstPkgVal = val;
+            if (/recomendad|⭐/i.test(cells[0])) recommendedPkgVal = val;
+          } else {
+            sum += val;
+          }
+        }
       }
     }
   }
-  return sum;
+  return recommendedPkgVal || firstPkgVal || sum;
 }

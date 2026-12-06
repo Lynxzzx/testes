@@ -26,6 +26,12 @@ type InvestmentRow = {
   amount: number;
 };
 
+type ScheduleRow = {
+  stage: string;
+  activities: string;
+  deadline: string;
+};
+
 /**
  * Divide o Markdown da proposta em blocos por seção `## `.
  */
@@ -142,6 +148,68 @@ function buildInvestmentSectionBody(
   return [beforeTable, tableLines.join("\n"), afterTable].filter(Boolean).join("\n\n");
 }
 
+function parseScheduleTableFromSection(body: string): {
+  beforeTable: string;
+  afterTable: string;
+  rows: ScheduleRow[];
+} | null {
+  const lines = body.split("\n");
+  let tableStart = -1;
+  let tableEnd = -1;
+
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].trim().startsWith("|") && lines[i].trim().endsWith("|")) {
+      if (tableStart === -1) tableStart = i;
+      tableEnd = i;
+    } else if (tableStart !== -1) {
+      break;
+    }
+  }
+
+  if (tableStart === -1 || tableEnd - tableStart < 2) return null;
+  const tableLines = lines.slice(tableStart, tableEnd + 1);
+  if (tableLines.some((l) => /R\$\s*\d/i.test(l))) return null;
+
+  const dataLines = tableLines.slice(2);
+  const rows: ScheduleRow[] = [];
+  for (const line of dataLines) {
+    const cells = line
+      .split("|")
+      .slice(1, -1)
+      .map((c) => c.trim());
+    if (cells.length < 2) continue;
+    rows.push({
+      stage: stripCell(cells[0]),
+      activities: cells.length >= 3 ? stripCell(cells[1]) : "",
+      deadline: stripCell(cells[cells.length - 1]),
+    });
+  }
+
+  if (rows.length === 0) return null;
+
+  return {
+    beforeTable: lines.slice(0, tableStart).join("\n").trim(),
+    afterTable: lines.slice(tableEnd + 1).join("\n").trim(),
+    rows,
+  };
+}
+
+function buildScheduleSectionBody(
+  beforeTable: string,
+  rows: ScheduleRow[],
+  afterTable: string
+): string {
+  const tableLines = [
+    "| Etapa | Atividades Principais | Prazo |",
+    "|-------|----------------------|-------|",
+    ...rows.map(
+      (r) =>
+        `| ${r.stage || "Etapa"} | ${r.activities || "—"} | ${r.deadline || "A definir"} |`
+    ),
+  ];
+  return [beforeTable, tableLines.join("\n"), afterTable].filter(Boolean).join("\n\n");
+}
+
 export function SectionEditor({
   proposalId,
   content,
@@ -203,6 +271,10 @@ export function SectionEditor({
         const investmentTable =
           /investimento|orçamento|orcamento|valores|preço/i.test(section.heading)
             ? parseInvestmentTableFromSection(section.body)
+            : null;
+        const scheduleTable =
+          !investmentTable && /cronograma|prazo|entrega|etapa/i.test(section.heading)
+            ? parseScheduleTableFromSection(section.body)
             : null;
 
         return (
@@ -426,7 +498,7 @@ export function SectionEditor({
 
                     <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm">
                       <span className="font-medium text-muted-foreground">
-                        Investimento Total Calculado:
+                        Valor total:
                       </span>
                       <span className="font-mono text-base font-semibold" style={{ color: brandColor }}>
                         {formatBrl(
@@ -440,20 +512,147 @@ export function SectionEditor({
                     <Markdown content={investmentTable.afterTable} brandColor={brandColor} />
                   )}
                 </div>
+              ) : scheduleTable && !isEditing ? (
+                <div className="space-y-4">
+                  {scheduleTable.beforeTable && (
+                    <Markdown content={scheduleTable.beforeTable} brandColor={brandColor} />
+                  )}
+
+                  <div className="rounded-xl border bg-muted/20 p-3.5 sm:p-4">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        Prazos e etapas (clique direto para ajustar)
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-8 text-xs"
+                        disabled={disabled}
+                        onClick={() => {
+                          const nextRows = [
+                            ...scheduleTable.rows,
+                            { stage: "Nova etapa", activities: "Entrega prevista", deadline: "1 semana" },
+                          ];
+                          updateSection(idx, {
+                            body: buildScheduleSectionBody(
+                              scheduleTable.beforeTable,
+                              nextRows,
+                              scheduleTable.afterTable
+                            ),
+                          });
+                        }}
+                      >
+                        <Plus className="size-3.5" /> Adicionar etapa
+                      </Button>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {scheduleTable.rows.map((row, rIdx) => (
+                        <div
+                          key={rIdx}
+                          className="grid grid-cols-1 gap-2 rounded-lg border bg-background p-2.5 sm:grid-cols-[1fr_1.4fr_140px_40px] sm:items-center sm:border-0 sm:bg-transparent sm:p-0"
+                        >
+                          <Input
+                            value={row.stage}
+                            disabled={disabled}
+                            placeholder="Etapa"
+                            onChange={(e) => {
+                              const nextRows = scheduleTable.rows.map((r, i) =>
+                                i === rIdx ? { ...r, stage: e.target.value } : r
+                              );
+                              updateSection(idx, {
+                                body: buildScheduleSectionBody(
+                                  scheduleTable.beforeTable,
+                                  nextRows,
+                                  scheduleTable.afterTable
+                                ),
+                              });
+                            }}
+                          />
+                          <Input
+                            value={row.activities}
+                            disabled={disabled}
+                            placeholder="O que será entregue"
+                            onChange={(e) => {
+                              const nextRows = scheduleTable.rows.map((r, i) =>
+                                i === rIdx ? { ...r, activities: e.target.value } : r
+                              );
+                              updateSection(idx, {
+                                body: buildScheduleSectionBody(
+                                  scheduleTable.beforeTable,
+                                  nextRows,
+                                  scheduleTable.afterTable
+                                ),
+                              });
+                            }}
+                          />
+                          <Input
+                            value={row.deadline}
+                            disabled={disabled}
+                            placeholder="Ex.: Semana 1"
+                            onChange={(e) => {
+                              const nextRows = scheduleTable.rows.map((r, i) =>
+                                i === rIdx ? { ...r, deadline: e.target.value } : r
+                              );
+                              updateSection(idx, {
+                                body: buildScheduleSectionBody(
+                                  scheduleTable.beforeTable,
+                                  nextRows,
+                                  scheduleTable.afterTable
+                                ),
+                              });
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-9 text-muted-foreground hover:text-destructive"
+                            disabled={disabled || scheduleTable.rows.length <= 1}
+                            onClick={() => {
+                              const nextRows = scheduleTable.rows.filter((_, i) => i !== rIdx);
+                              updateSection(idx, {
+                                body: buildScheduleSectionBody(
+                                  scheduleTable.beforeTable,
+                                  nextRows,
+                                  scheduleTable.afterTable
+                                ),
+                              });
+                            }}
+                            title="Remover etapa"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {scheduleTable.afterTable && (
+                    <Markdown content={scheduleTable.afterTable} brandColor={brandColor} />
+                  )}
+                </div>
               ) : isEditing ? (
                 <Textarea
+                  autoFocus
                   value={section.body}
                   onChange={(e) => updateSection(idx, { body: e.target.value })}
                   rows={Math.max(5, Math.min(18, section.body.split("\n").length + 2))}
-                  className="font-mono text-sm leading-relaxed"
+                  className="leading-relaxed"
                 />
               ) : (
                 <div
                   onClick={() => !disabled && setEditingIdx(idx)}
-                  className="cursor-pointer rounded-lg transition-colors hover:bg-muted/20"
-                  title="Clique para editar esta seção"
+                  className="group relative cursor-text rounded-xl p-1.5 transition-all hover:bg-muted/25 hover:ring-1 hover:ring-brand/30"
+                  title="Clique direto para editar este texto"
                 >
                   <Markdown content={section.body} brandColor={brandColor} />
+                  {!disabled && (
+                    <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground/80 group-hover:text-brand">
+                      <PencilLine className="size-3" /> Clique direto no texto para editar
+                    </span>
+                  )}
                 </div>
               )}
             </div>

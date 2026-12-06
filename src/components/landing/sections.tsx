@@ -46,18 +46,18 @@ export function HowItWorks() {
   const steps = [
     {
       icon: ClipboardPaste,
-      title: "Cole o brief",
-      text: "E-mail, transcrição de reunião ou anotações soltas. A IA entende o contexto, as dores e o objetivo do cliente.",
-    },
-    {
-      icon: Building2,
-      title: "Adicione sua empresa",
-      text: "Nome, CNPJ, contatos e diferenciais. Salve uma vez como padrão e reutilize em todas as propostas.",
+      title: "1. Cole a mensagem",
+      text: "Pegue o áudio transcrito ou texto que o cliente mandou no WhatsApp. Não precisa preencher formulários longos.",
     },
     {
       icon: Wand2,
-      title: "Gere, edite e envie",
-      text: "Escolha o tom e as seções. Revise o texto gerado, ajuste o que quiser e baixe um PDF com a sua marca.",
+      title: "2. Revise o valor na hora",
+      text: "A IA usa seus preços fixos salvos, mostra alertas pra você não trabalhar de graça e deixa clicar no texto para ajustar.",
+    },
+    {
+      icon: Building2,
+      title: "3. Envie o link no WhatsApp",
+      text: "Mande com 1 clique. O cliente abre no celular, escolhe o pacote e aprova direto na tela — e você é avisado na hora.",
     },
   ];
   return (
@@ -297,12 +297,12 @@ export function Examples() {
 
 export function Features() {
   const features = [
-    { icon: Sparkles, title: "IA treinada para vender", text: "Prompt especializado em propostas B2B brasileiras, com estrutura que converte." },
-    { icon: PenLine, title: "Editor integrado", text: "Ajuste qualquer trecho antes de exportar. Prévia em tempo real." },
-    { icon: Download, title: "PDF profissional", text: "Cabeçalho com sua logo, tabelas de investimento e rodapé com contatos." },
-    { icon: Layers, title: "Seções sob medida", text: "Escopo, cronograma, investimento, metodologia, termos — você escolhe." },
-    { icon: Gauge, title: "Pronto em minutos", text: "Geração com streaming: veja a proposta sendo escrita em tempo real." },
-    { icon: ShieldCheck, title: "Seus dados seguros", text: "Propostas privadas, acessíveis apenas pela sua conta." },
+    { icon: Sparkles, title: "Pronta em 30 segundos", text: "Entre com Google em 1 clique e já saia montando proposta sem configuração chata." },
+    { icon: PenLine, title: "Clique e edite na hora", text: "Mude preços, prazos ou textos clicando direto na proposta, sem abrir telas complicadas." },
+    { icon: ShieldCheck, title: "Alertas pra não trabalhar de graça", text: "A IA avisa quando o cliente pediu revisão infinita ou prazo impossível antes de você enviar." },
+    { icon: Layers, title: "3 opções de pacote", text: "Mostre Básica, Recomendada e Completa pro cliente escolher em vez de pedir desconto." },
+    { icon: Gauge, title: "Seus valores fixos salvos", text: "Cadastre quanto você cobra por cada serviço e a IA usa seus preços reais." },
+    { icon: Download, title: "Botão pro cliente aprovar no celular", text: "Envie o link no WhatsApp e receba a assinatura digital na tela ou o PDF pronto." },
   ];
   return (
     <section className="py-24">

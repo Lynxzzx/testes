@@ -12,13 +12,20 @@ export default async function LoginPage({
 }) {
   const { callbackUrl, error } = await searchParams;
   const session = await auth();
-  if (session?.user) redirect("/dashboard");
+  if (session?.user) redirect("/dashboard/propostas/nova");
 
-  const safeCallback = callbackUrl?.startsWith("/") ? callbackUrl : "/dashboard";
+  const safeCallback =
+    callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//")
+      ? callbackUrl
+      : "/dashboard/propostas/nova";
+  const googleEnabled = Boolean(
+    process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+  );
+
   return (
     <AuthForm
       mode="login"
-      googleEnabled={!!process.env.GOOGLE_CLIENT_ID}
+      googleEnabled={googleEnabled}
       callbackUrl={safeCallback}
       initialError={error}
     />

@@ -18,6 +18,7 @@ export async function GET() {
     email: user.email,
     plan: user.plan,
     company: user.company,
+    services: user.services ?? [],
     preferences: user.preferences,
     usage: getUsage(user),
   });
@@ -31,12 +32,13 @@ export async function PATCH(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
   }
-  const { name, company, logo, brandColor, tone, onboarded } = parsed.data;
+  const { name, company, services, logo, brandColor, tone, onboarded } = parsed.data;
 
   const set: Record<string, unknown> = {};
   if (name !== undefined) set.name = name;
   if (tone !== undefined) set["preferences.tone"] = tone;
   if (onboarded !== undefined) set.onboarded = onboarded;
+  if (services !== undefined) set.services = services;
   if (logo !== undefined) set["company.logo"] = logo;
   if (brandColor !== undefined) set["company.brandColor"] = brandColor;
   if (company) {

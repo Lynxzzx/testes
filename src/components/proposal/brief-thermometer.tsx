@@ -52,22 +52,22 @@ export function BriefThermometer({
   if (len === 0) {
     return (
       <div className="rounded-lg border bg-muted/20 px-3.5 py-2.5 text-xs text-muted-foreground">
-        Comece a digitar o briefing ou clique em <strong>Preencher com exemplo</strong> para ver a qualidade do contexto em tempo real.
+        Cole a mensagem do cliente acima ou toque em um dos exemplos abaixo para testar em 1 clique.
       </div>
     );
   }
 
   let level: "weak" | "good" | "killer" = "weak";
   let label = "Fraco";
-  let tip = "Adicione o objetivo do cliente e as principais dores a resolver.";
+  let tip = "Adicione o que o cliente precisa resolver ou o prazo.";
   let barColor = "bg-amber-500";
   let badgeClass = "bg-amber-500/10 text-amber-700 border-amber-500/20";
   let pct = Math.max(20, score * 20);
 
   if (score >= 4 && len >= 140) {
     level = "killer";
-    label = "Matador";
-    tip = "Briefing completo para uma proposta de alta conversão!";
+    label = "Completo";
+    tip = "Ótima mensagem! A proposta vai sair super certeira.";
     barColor = "bg-emerald-500";
     badgeClass = "bg-emerald-500/10 text-emerald-700 border-emerald-500/20";
     pct = 100;
@@ -75,12 +75,12 @@ export function BriefThermometer({
     level = "good";
     label = "Bom";
     const missing = !hasTimeline && !hasBudget
-      ? "Incluir prazo ou orçamento deixa ainda melhor."
+      ? "Incluir prazo ou valor deixa ainda melhor."
       : !hasTimeline
-        ? "Incluir o prazo estimado deixa ainda melhor."
+        ? "Colocar o prazo deixa ainda melhor."
         : !hasBudget
-          ? "Incluir orçamento (ou ativar a sugestão de preço abaixo) deixa ainda melhor."
-          : "Adicione um pouco mais de contexto sobre o escopo.";
+          ? "Se souber o valor, pode colocar (ou a IA sugere)."
+          : "Já dá pra montar uma ótima proposta.";
     tip = `Boa base! ${missing}`;
     barColor = "bg-brand";
     badgeClass = "bg-brand/10 text-brand border-brand/20";
@@ -98,7 +98,7 @@ export function BriefThermometer({
             )}
           >
             {level === "killer" && <Flame className="size-3" />}
-            Termômetro: {label}
+            Força da mensagem: {label}
           </span>
           <span className="text-muted-foreground">{tip}</span>
         </div>

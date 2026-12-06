@@ -89,9 +89,9 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
     : null;
 
   return (
-    <div className="min-h-dvh bg-slate-50/70 pb-16">
+    <div className="min-h-dvh bg-slate-50/70 pb-28 sm:pb-16">
       {/* Barra superior fixa otimizada para mobile e desktop */}
-      <header className="sticky top-0 z-30 border-b bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {c?.logo ? (
@@ -113,7 +113,7 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" size="sm" className="min-h-10 sm:min-h-9" asChild>
               <a href={`/api/public/proposals/${proposal.id}/pdf`}>
                 <Download className="size-4" />
                 <span className="hidden sm:inline">Baixar PDF</span>
@@ -123,20 +123,18 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
             {isApproved ? (
               <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700">
                 <CheckCircle2 className="size-4" />
-                <span className="hidden sm:inline">
-                  Proposta Aprovada e Assinada Digitalmente
-                </span>
-                <span className="sm:hidden">Assinada</span>
+                <span className="hidden sm:inline">Proposta aprovada</span>
+                <span className="sm:hidden">Aprovada</span>
               </span>
             ) : (
               <Button
                 size="sm"
                 onClick={() => setModalOpen(true)}
                 style={{ backgroundColor: brandColor }}
-                className="text-white hover:opacity-90"
+                className="hidden min-h-9 text-white hover:opacity-90 sm:inline-flex"
               >
                 <FileSignature className="size-4" />
-                Aprovar Proposta
+                Aprovar proposta
               </Button>
             )}
           </div>
@@ -176,12 +174,16 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
           </div>
 
           {/* Conteúdo renderizado */}
-          <div className="px-6 py-8 sm:px-12 sm:py-12">
+          <div className="px-5 py-7 sm:px-12 sm:py-12">
             <div
               className="mb-5 h-1.5 w-12 rounded-full"
               style={{ backgroundColor: brandColor }}
             />
-            <Markdown content={proposal.content} brandColor={brandColor} />
+            <Markdown
+              content={proposal.content}
+              brandColor={brandColor}
+              className="prose-p:text-[15.5px] prose-p:leading-relaxed sm:prose-p:text-base"
+            />
           </div>
 
           {/* Rodapé institucional */}
@@ -325,6 +327,56 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
           )}
         </section>
       </main>
+
+      {/* Barra fixa inferior no celular para aprovação em 1 toque */}
+      <div
+        className="fixed inset-x-0 bottom-0 z-40 border-t bg-white/95 px-4 py-3 shadow-lg backdrop-blur sm:hidden"
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 10px)" }}
+      >
+        {isApproved ? (
+          <div className="flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
+              <CheckCircle2 className="size-5 shrink-0" />
+              Proposta aprovada!
+            </span>
+            {whatsHref ? (
+              <Button size="sm" className="min-h-11 bg-emerald-600 text-white" asChild>
+                <a href={whatsHref} target="_blank" rel="noopener noreferrer">
+                  <MessageCircle className="size-4" /> Falar no WhatsApp
+                </a>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" className="min-h-11" asChild>
+                <a href={`/api/public/proposals/${proposal.id}/pdf`}>
+                  <Download className="size-4" /> Baixar PDF
+                </a>
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            {totalBrl > 0 && (
+              <div className="min-w-0">
+                <span className="block text-[10px] font-medium uppercase text-slate-500">
+                  Valor total
+                </span>
+                <span className="block truncate font-mono text-base font-bold text-slate-900">
+                  {formatBrl(totalBrl)}
+                </span>
+              </div>
+            )}
+            <Button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              style={{ backgroundColor: brandColor }}
+              className="h-12 flex-1 text-base font-semibold text-white shadow-sm"
+            >
+              <FileSignature className="size-5" />
+              Aprovar proposta
+            </Button>
+          </div>
+        )}
+      </div>
 
       <SignatureModal
         open={modalOpen}

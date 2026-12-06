@@ -5,16 +5,16 @@ import { toCompanyValues } from "@/lib/company";
 import { getCurrentUser } from "@/lib/current-user";
 import type { Tone } from "@/lib/plans";
 
-export const metadata: Metadata = { title: "Configurações" };
+export const metadata: Metadata = { title: "Conta e marca" };
 
 export default async function SettingsPage() {
   const user = await getCurrentUser();
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-10">
+    <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 lg:py-10">
       <PageHeader
-        title="Configurações"
-        description="Configure o logotipo, cor da sua marca, dados padrão da empresa e preferências de escrita."
+        title="Conta e marca"
+        description="Tudo opcional: coloque sua logo, cor e dados da empresa quando quiser."
       />
       <SettingsForm
         initialName={user.name || ""}

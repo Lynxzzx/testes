@@ -34,7 +34,7 @@ export function SupportWidget({ userEmail }: { userEmail?: string }) {
       )}`;
 
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div className="fixed bottom-16 right-3 z-30 lg:bottom-5 lg:right-5">
       {open ? (
         <div className="w-80 rounded-2xl border bg-background p-4 shadow-xl">
           <div className="flex items-center justify-between border-b pb-2.5">

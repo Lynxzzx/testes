@@ -75,6 +75,13 @@ export type RiskRadarItem = {
   clause?: string;
 };
 
+export type UserServiceInput = {
+  name: string;
+  price: number;
+  unit?: "projeto" | "mensal" | "hora";
+  description?: string;
+};
+
 export const FAST_CLOSE_WINDOWS: Record<
   "24h" | "48h" | "3d" | "5d" | "7d",
   { label: string; hours: number }
@@ -95,14 +102,16 @@ export function computeFastCloseDeadline(
 }
 
 export function buildProposalMessages(input: {
-  title: string;
+  title?: string;
   clientName?: string;
   brief: string;
   tone: Tone;
   customInstructions?: string;
   sections: SectionKey[];
-  company: CompanyInput;
+  company?: CompanyInput;
+  userServices?: UserServiceInput[];
   suggestMarketPricing?: boolean;
+  includePackages?: boolean;
   fastCloseEnabled?: boolean;
   fastCloseWindow?: "24h" | "48h" | "3d" | "5d" | "7d";
   fastCloseBonus?: string;
@@ -112,7 +121,7 @@ export function buildProposalMessages(input: {
     .map((s, i) => `${i + 1}. ${SECTIONS[s]}`)
     .join("\n");
 
-  const c = input.company;
+  const c = input.company ?? {};
   const fastCloseWindowKey = input.fastCloseWindow ?? "48h";
   const fastCloseWindowLabel = FAST_CLOSE_WINDOWS[fastCloseWindowKey]?.label ?? "48 horas";
   const fastCloseDeadlineStr = new Intl.DateTimeFormat("pt-BR", {
@@ -132,6 +141,28 @@ export function buildProposalMessages(input: {
     .filter(Boolean)
     .join("\n");
 
+  const unitSuffix: Record<string, string> = {
+    projeto: "por projeto",
+    mensal: "/mês",
+    hora: "/hora",
+  };
+  const servicesBlock =
+    input.userServices && input.userServices.length > 0
+      ? `\n<servicos_e_precos_do_usuario>
+PRIORIDADE ALTA — Estes são os serviços e valores reais praticados pelo autor da proposta. SEMPRE que o pedido do cliente envolver algum destes itens (ou equivalente próximo), use estes valores reais na tabela de Investimento em vez de inventar preços genéricos:
+${input.userServices
+  .map((s) => {
+    const formatted = new Intl.NumberFormat("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    }).format(s.price);
+    const suffix = unitSuffix[s.unit ?? "projeto"] ?? "";
+    return `- ${s.name}: ${formatted}${suffix}${s.description ? ` (${s.description})` : ""}`;
+  })
+  .join("\n")}
+</servicos_e_precos_do_usuario>\n`
+      : "";
+
   const customInstructionsBlock = input.customInstructions?.trim()
     ? `\n<instrucoes_do_usuario>
 PRIORIDADE ALTA — Além de seguir o tom base selecionado (${TONES[input.tone].label}), respeite rigorosamente estas instruções específicas de estilo e ênfase definidas pelo autor da proposta:
@@ -139,13 +170,23 @@ PRIORIDADE ALTA — Além de seguir o tom base selecionado (${TONES[input.tone].
 </instrucoes_do_usuario>\n`
     : "";
 
+  const packageBlock = input.includePackages
+    ? `- MODO 3 OPÇÕES DE PACOTE ATIVADO: Na seção "Investimento", NÃO faça apenas um preço único. Apresente exatamente 3 opções comparáveis em uma tabela Markdown com estas 3 colunas exatas:
+| Pacote | O que está incluso | Investimento |
+com 3 linhas na ordem:
+1) **Básica** (entrega essencial para começar)
+2) **Recomendada ⭐** (melhor custo-benefício — destaque como a escolha ideal para o resultado do cliente)
+3) **Completa** (escopo máximo + extras/acompanhamento premium para ancoragem de valor)
+Antes da tabela, contextualize o ganho do cliente para ancorar o preço. NÃO misture as 3 opções em linha de Total somando os 3 pacotes.`
+    : "";
+
   const user = `## Metadados da proposta
-Título da proposta: ${input.title}
+Título da proposta: ${input.title?.trim() || "(gere um título comercial curto, claro e atraente na linha H1 # )"}
 Data de emissão: ${today}
 
 ## Tom de escrita
 ${TONE_GUIDE[input.tone]}
-${customInstructionsBlock}
+${customInstructionsBlock}${servicesBlock}
 ## Seções obrigatórias (nesta ordem exata, como H2 "##")
 ${sectionList}
 
@@ -163,10 +204,12 @@ ${input.brief.trim()}
 
 LEMBRETES CRÍTICOS ANTES DE REDIGIR:
 - Na seção "Por que nós", destaque APENAS a expertise técnica, metodologia e diferenciais da <empresa_prestadora>. Nunca atribua métricas ou conquistas do cliente (<cliente_e_briefing>) à empresa prestadora.
+- Se <servicos_e_precos_do_usuario> tiver valores compatíveis com o pedido, priorize esses preços reais.
 - Se o briefing mencionar orçamento ou teto de valor, distribua os valores entre os itens da tabela de Investimento para somar dentro desse orçamento (formato R$ X.XXX,00).
+${packageBlock}
 ${
-  input.suggestMarketPricing
-    ? `- SUGESTÃO INTELIGENTE DE PREÇO DE MERCADO ATIVADA: Caso o briefing NÃO mencione um valor ou orçamento fechado, estime uma faixa de preço justa e realista praticada no mercado brasileiro B2B para o porte e escopo descritos (em R$ X.XXX,00), distribua os valores proporcionalmente entre cada etapa na tabela de Investimento somando o **Total** (NÃO use "A definir") e aplique **ancoragem de preço** antes da tabela (contextualizando o retorno sobre o investimento e o custo de não resolver o problema antes de mostrar o preço).`
+  input.suggestMarketPricing && !input.includePackages
+    ? `- SUGESTÃO INTELIGENTE DE PREÇO DE MERCADO ATIVADA: Caso o briefing NÃO mencione um valor ou orçamento fechado (e não haja preço correspondente em <servicos_e_precos_do_usuario>), estime uma faixa de preço justa e realista praticada no mercado brasileiro B2B para o porte e escopo descritos (em R$ X.XXX,00), distribua os valores proporcionalmente entre cada etapa na tabela de Investimento somando o **Total** (NÃO use "A definir") e aplique **ancoragem de preço** antes da tabela (contextualizando o retorno sobre o investimento e o custo de não resolver o problema antes de mostrar o preço).`
     : ""
 }
 ${

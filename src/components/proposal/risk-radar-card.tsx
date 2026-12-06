@@ -110,12 +110,16 @@ export function RiskRadarCard({
   content,
   onInsertClause,
   disabled,
+  compact = false,
+  className,
 }: {
   items?: RiskRadarItem[];
   brief?: string;
   content: string;
   onInsertClause: (nextMarkdown: string) => void;
   disabled?: boolean;
+  compact?: boolean;
+  className?: string;
 }) {
   const [open, setOpen] = useState(true);
   const [addedIndices, setAddedIndices] = useState<number[]>([]);
@@ -132,39 +136,45 @@ export function RiskRadarCard({
     const clauseText =
       item.clause?.trim() || `**${item.title}**: ${item.description}`;
     if (content.includes(clauseText)) {
-      toast.info("Esta cláusula já está presente na proposta.");
+      toast.info("Esse aviso já está na proposta.");
       return;
     }
     const updated = appendClauseToMarkdown(content, clauseText);
     onInsertClause(updated);
     setAddedIndices((prev) => [...prev, idx]);
-    toast.success("Cláusula adicionada na seção Condições Comerciais!");
+    toast.success("Proteção adicionada na proposta!");
   }
 
   return (
-    <section className="mt-5 overflow-hidden rounded-xl border border-amber-500/25 bg-gradient-to-br from-amber-500/[0.04] via-background to-brand/[0.04] shadow-xs">
+    <section
+      className={cn(
+        "overflow-hidden rounded-xl border border-amber-500/25 bg-gradient-to-br from-amber-500/[0.04] via-background to-brand/[0.04] shadow-xs",
+        !compact && "mt-5",
+        className
+      )}
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/30 sm:px-5"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/30"
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2.5">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-700">
             <ShieldAlert className="size-4" />
           </span>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="text-sm font-semibold">
-                Radar de Riscos & Oportunidades
+                Alertas pra você não trabalhar de graça
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                <Lock className="size-2.5" /> Visível apenas para você (nunca sai no PDF ou link)
+                <Lock className="size-2.5" /> Só você vê
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              {warningCount > 0 && `${warningCount} ponto(s) de atenção`}
+              {warningCount > 0 && `${warningCount} ponto(s) de cuidado`}
               {warningCount > 0 && opportunityCount > 0 && " · "}
-              {opportunityCount > 0 && `${opportunityCount} oportunidade(s) comercial(is)`}
+              {opportunityCount > 0 && `${opportunityCount} chance(s) de cobrar mais`}
             </p>
           </div>
         </div>
@@ -178,7 +188,12 @@ export function RiskRadarCard({
       </button>
 
       {open && (
-        <div className="grid gap-3 border-t bg-background/60 p-4 sm:grid-cols-2 sm:p-5">
+        <div
+          className={cn(
+            "grid gap-3 border-t bg-background/60 p-4",
+            !compact && "sm:grid-cols-2 sm:p-5"
+          )}
+        >
           {radarItems.map((item, idx) => {
             const isWarning = item.type === "warning";
             const alreadyAdded =
@@ -189,35 +204,33 @@ export function RiskRadarCard({
               <div
                 key={`${idx}-${item.title}`}
                 className={cn(
-                  "flex flex-col justify-between rounded-xl border p-4 transition-all",
+                  "flex flex-col justify-between rounded-xl border p-3.5 transition-all",
                   isWarning
                     ? "border-amber-500/25 bg-amber-500/[0.03]"
                     : "border-brand/25 bg-brand/[0.03]"
                 )}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold",
-                        isWarning
-                          ? "bg-amber-500/15 text-amber-800"
-                          : "bg-brand/15 text-brand"
-                      )}
-                    >
-                      {isWarning ? (
-                        <>
-                          <AlertTriangle className="size-3" /> Alerta de Risco
-                        </>
-                      ) : (
-                        <>
-                          <Lightbulb className="size-3" /> Oportunidade Comercial
-                        </>
-                      )}
-                    </span>
-                  </div>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold",
+                      isWarning
+                        ? "bg-amber-500/15 text-amber-800"
+                        : "bg-brand/15 text-brand"
+                    )}
+                  >
+                    {isWarning ? (
+                      <>
+                        <AlertTriangle className="size-3" /> Cuidado
+                      </>
+                    ) : (
+                      <>
+                        <Lightbulb className="size-3" /> Dica pra faturar mais
+                      </>
+                    )}
+                  </span>
 
-                  <h3 className="mt-2.5 text-sm font-semibold text-foreground">
+                  <h3 className="mt-2 text-sm font-semibold text-foreground">
                     {item.title}
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
@@ -225,26 +238,26 @@ export function RiskRadarCard({
                   </p>
                 </div>
 
-                <div className="mt-3.5 border-t pt-3">
+                <div className="mt-3 border-t pt-2.5">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     disabled={disabled || alreadyAdded}
                     onClick={() => handleAddClause(item, idx)}
-                    className="h-7 w-full text-xs"
+                    className="min-h-9 w-full text-xs"
                   >
                     {alreadyAdded ? (
                       <>
                         <Check className="size-3.5 text-emerald-600" />
-                        Cláusula incluída na proposta
+                        Proteção já incluída
                       </>
                     ) : (
                       <>
                         <Plus className="size-3.5" />
                         {isWarning
-                          ? "Adicionar cláusula de proteção na proposta"
-                          : "Inserir sugestão nas Condições Comerciais"}
+                          ? "Adicionar proteção na proposta"
+                          : "Oferecer isso na proposta"}
                       </>
                     )}
                   </Button>

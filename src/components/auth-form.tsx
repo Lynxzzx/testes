@@ -12,16 +12,18 @@ import { Label } from "@/components/ui/label";
 
 const ERRORS: Record<string, string> = {
   CredentialsSignin: "Email ou senha incorretos.",
-  OAuthSignin: "Não foi possível conectar ao Google.",
-  OAuthCallback: "Falha no retorno do Google. Tente novamente.",
-  OAuthAccountNotLinked: "Este email já está vinculado a outro método de login.",
-  AccessDenied: "Acesso negado.",
+  OAuthSignin: "Não foi possível abrir o login com Google. Tente novamente.",
+  OAuthCallback: "Não foi possível concluir o login com Google. Tente novamente.",
+  Callback: "Login cancelado ou interrompido. Quando quiser, tente novamente.",
+  OAuthCreateAccount: "Não foi possível criar sua conta com Google. Tente novamente.",
+  OAuthAccountNotLinked: "Este email já existe com outro método de login.",
+  AccessDenied: "Você cancelou o acesso com Google. Pode tentar de novo quando quiser.",
   Default: "Não foi possível entrar. Tente novamente.",
 };
 
 function GoogleIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="size-4" aria-hidden>
+    <svg viewBox="0 0 24 24" className="size-5 shrink-0" aria-hidden>
       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1z" />
       <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z" />
       <path fill="#FBBC05" d="M5.84 14.1A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.1V7.06H2.18A11 11 0 0 0 1 12c0 1.78.43 3.45 1.18 4.94l3.66-2.84z" />
@@ -45,6 +47,21 @@ export function AuthForm({
   const [loading, setLoading] = useState<"form" | "google" | null>(null);
   const [error, setError] = useState(initialError ? ERRORS[initialError] ?? ERRORS.Default : "");
 
+  async function handleGoogleLogin() {
+    setError("");
+    setLoading("google");
+    try {
+      const res = await signIn("google", { callbackUrl });
+      if (res?.error) {
+        setError(ERRORS[res.error] ?? ERRORS.Default);
+        setLoading(null);
+      }
+    } catch {
+      setError("Não foi possível iniciar o login com Google. Tente novamente.");
+      setLoading(null);
+    }
+  }
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
@@ -67,7 +84,7 @@ export function AuthForm({
       const result = await signIn("credentials", { email, password, redirect: false });
       if (!result || result.error) throw new Error(ERRORS[result?.error ?? "Default"] ?? ERRORS.CredentialsSignin);
 
-      if (mode === "register") toast.success("Conta criada! Vamos configurar sua empresa.");
+      if (mode === "register") toast.success("Conta criada! Bora montar sua primeira proposta.");
       router.push(callbackUrl);
       router.refresh();
     } catch (err) {
@@ -78,15 +95,15 @@ export function AuthForm({
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {mode === "login" ? "Entrar na sua conta" : "Crie sua conta grátis"}
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+        {mode === "login" ? "Entrar na Propoz" : "Comece grátis em 1 clique"}
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
         {mode === "login" ? (
           <>
             Ainda não tem conta?{" "}
             <Link href="/cadastro" className="font-medium text-brand hover:underline">
-              Cadastre-se
+              Criar conta grátis
             </Link>
           </>
         ) : (
@@ -104,19 +121,19 @@ export function AuthForm({
           <Button
             type="button"
             variant="outline"
-            className="mt-8 w-full"
+            className="mt-7 h-12 w-full gap-3 border-border/90 bg-background text-base font-medium shadow-xs hover:bg-muted/50 sm:text-sm"
             size="lg"
             disabled={!!loading}
-            onClick={() => {
-              setLoading("google");
-              signIn("google", { callbackUrl });
-            }}
+            onClick={handleGoogleLogin}
           >
-            {loading === "google" ? <Loader2 className="animate-spin" /> : <GoogleIcon />}
+            {loading === "google" ? <Loader2 className="size-5 animate-spin" /> : <GoogleIcon />}
             Continuar com Google
           </Button>
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            Entra direto na criação de proposta — sem formulários longos.
+          </p>
           <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-            <div className="h-px flex-1 bg-border" /> ou com email <div className="h-px flex-1 bg-border" />
+            <div className="h-px flex-1 bg-border" /> ou usar email e senha <div className="h-px flex-1 bg-border" />
           </div>
         </>
       )}
@@ -124,13 +141,29 @@ export function AuthForm({
       <form onSubmit={onSubmit} className={googleEnabled ? "space-y-4" : "mt-8 space-y-4"}>
         {mode === "register" && (
           <div className="space-y-2">
-            <Label htmlFor="name">Nome</Label>
-            <Input id="name" name="name" placeholder="Seu nome" required minLength={2} autoComplete="name" />
+            <Label htmlFor="name">Seu nome</Label>
+            <Input
+              id="name"
+              name="name"
+              placeholder="Como quer ser chamado"
+              required
+              minLength={2}
+              autoComplete="name"
+              className="h-12 sm:h-10"
+            />
           </div>
         )}
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" placeholder="voce@empresa.com.br" required autoComplete="email" />
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="voce@seusite.com.br"
+            required
+            autoComplete="email"
+            className="h-12 sm:h-10"
+          />
         </div>
         <div className="space-y-2">
           <Label htmlFor="password">Senha</Label>
@@ -142,18 +175,19 @@ export function AuthForm({
             required
             minLength={mode === "register" ? 8 : undefined}
             autoComplete={mode === "register" ? "new-password" : "current-password"}
+            className="h-12 sm:h-10"
           />
         </div>
 
         {error && (
-          <p className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          <p className="rounded-lg border border-destructive/20 bg-destructive/5 px-3.5 py-2.5 text-sm text-destructive">
             {error}
           </p>
         )}
 
-        <Button type="submit" className="w-full" size="lg" disabled={!!loading}>
+        <Button type="submit" variant="brand" className="h-12 w-full text-base sm:h-11 sm:text-sm" size="lg" disabled={!!loading}>
           {loading === "form" && <Loader2 className="animate-spin" />}
-          {mode === "login" ? "Entrar" : "Criar conta"}
+          {mode === "login" ? "Entrar com email" : "Criar conta grátis"}
         </Button>
       </form>
     </div>

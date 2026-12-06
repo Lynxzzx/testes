@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { ChevronsUpDown, CreditCard, LogOut, Settings } from "lucide-react";
+import { ChevronsUpDown, CreditCard, Kanban, LogOut, Settings, Tag } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,8 +41,18 @@ export function UserMenu({ name, email, image }: { name: string; email: string; 
         <DropdownMenuLabel className="truncate text-xs font-normal text-muted-foreground">{email}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
+          <Link href="/dashboard/servicos">
+            <Tag /> Meus serviços e valores
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/dashboard/crm">
+            <Kanban /> Funil de vendas
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link href="/dashboard/configuracoes">
-            <Settings /> Configurações
+            <Settings /> Conta e marca
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

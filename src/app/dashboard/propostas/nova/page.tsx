@@ -18,15 +18,16 @@ export default async function NewProposalPage({
   const usage = getUsage(user);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:py-10">
+    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 lg:py-10">
       <PageHeader
-        title="Nova proposta"
-        description="Cole o brief, revise os dados da sua empresa e deixe a IA escrever a proposta."
+        title="Montar proposta agora"
+        description="1. Cole a mensagem → 2. Revise o valor → 3. Envie o link pronto no WhatsApp."
       />
       <NewProposalForm
         defaultClientName={clientName}
         defaultCompany={toCompanyValues(user.company)}
         defaultTone={(user.preferences?.tone as Tone) ?? "consultivo"}
+        servicesCount={user.services?.length ?? 0}
         usage={{ plan: usage.plan, remaining: usage.remaining, canGenerate: usage.canGenerate }}
       />
     </div>

@@ -11,6 +11,7 @@ const ProposalSchema = new Schema(
     customInstructions: { type: String, default: "" },
     sections: { type: [String], default: [] },
     suggestMarketPricing: { type: Boolean, default: false },
+    includePackages: { type: Boolean, default: false },
 
     // Campos de CRM e Funil de Vendas
     crmStage: {
