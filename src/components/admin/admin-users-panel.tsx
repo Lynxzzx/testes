@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -9,6 +9,7 @@ import {
   KeyRound,
   Loader2,
   PencilLine,
+  RefreshCw,
   RotateCcw,
   Search,
   ShieldCheck,
@@ -31,9 +32,12 @@ export type AdminUserRow = {
   id: string;
   name: string;
   email: string;
+  image?: string;
   plan: "free" | "pro";
   isAdmin: boolean;
   provider: string;
+  googleLinked?: boolean;
+  hasPassword?: boolean;
   companyName: string;
   subscriptionStatus: string;
   currentPeriodEnd: string | null;
@@ -42,7 +46,34 @@ export type AdminUserRow = {
   createdAt: string;
 };
 
-type PlanFilter = "all" | "pro" | "free" | "admin";
+type PlanFilter = "all" | "google" | "credentials" | "pro" | "free" | "admin";
+
+function GoogleIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+      />
+    </svg>
+  );
+}
+
+function isGoogleAccount(u: AdminUserRow) {
+  return u.provider === "google" || Boolean(u.googleLinked);
+}
 
 export function AdminUsersPanel({
   initialUsers,
@@ -59,8 +90,18 @@ export function AdminUsersPanel({
 }) {
   const router = useRouter();
   const [users, setUsers] = useState<AdminUserRow[]>(initialUsers);
+  const [stats, setStats] = useState(platformStats);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<PlanFilter>("all");
+  const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    setUsers(initialUsers);
+  }, [initialUsers]);
+
+  useEffect(() => {
+    setStats(platformStats);
+  }, [platformStats]);
 
   // Modal de edição completa do usuário (Plano, Nome, Email, Empresa, Admin, Créditos)
   const [editingUser, setEditingUser] = useState<AdminUserRow | null>(null);
@@ -79,11 +120,13 @@ export function AdminUsersPanel({
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
     return users.filter((u) => {
+      if (filter === "google" && !isGoogleAccount(u)) return false;
+      if (filter === "credentials" && isGoogleAccount(u)) return false;
       if (filter === "pro" && u.plan !== "pro") return false;
       if (filter === "free" && u.plan !== "free") return false;
       if (filter === "admin" && !u.isAdmin) return false;
       if (q) {
-        const hay = `${u.name} ${u.email} ${u.companyName}`.toLowerCase();
+        const hay = `${u.name} ${u.email} ${u.companyName} ${u.provider}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -94,9 +137,27 @@ export function AdminUsersPanel({
     const total = users.length;
     const proCount = users.filter((u) => u.plan === "pro").length;
     const freeCount = total - proCount;
+    const googleCount = users.filter((u) => isGoogleAccount(u)).length;
+    const emailOnlyCount = total - googleCount;
     const estimatedMrr = proCount * 39;
-    return { total, proCount, freeCount, estimatedMrr };
+    return { total, proCount, freeCount, googleCount, emailOnlyCount, estimatedMrr };
   }, [users]);
+
+  async function handleRefreshUsers() {
+    setRefreshing(true);
+    try {
+      const res = await fetch("/api/admin/users", { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Erro ao atualizar lista.");
+      if (Array.isArray(data.users)) setUsers(data.users);
+      if (data.platformStats) setStats(data.platformStats);
+      toast.success("Lista de usuários atualizada!");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setRefreshing(false);
+    }
+  }
 
   async function quickTogglePlan(user: AdminUserRow) {
     const nextPlan: "free" | "pro" = user.plan === "pro" ? "free" : "pro";
@@ -163,6 +224,11 @@ export function AdminUsersPanel({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Erro ao trocar senha.");
+      if (data.user) {
+        setUsers((prev) =>
+          prev.map((u) => (u.id === passwordModalUser.id ? { ...u, ...data.user } : u))
+        );
+      }
       toast.success(
         `Senha de ${passwordModalUser.name || passwordModalUser.email} alterada com sucesso!`
       );
@@ -214,7 +280,7 @@ export function AdminUsersPanel({
           </div>
           <p className="mt-2 font-mono text-3xl font-semibold">{metrics.total}</p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {metrics.proCount} Pro · {metrics.freeCount} Free
+            {metrics.proCount} Pro · {metrics.freeCount} Free · {metrics.googleCount} Google
           </p>
         </div>
 
@@ -237,10 +303,10 @@ export function AdminUsersPanel({
             <FileText className="size-4 text-emerald-600" />
           </div>
           <p className="mt-2 font-mono text-3xl font-semibold">
-            {platformStats.totalProposals}
+            {stats.totalProposals}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            {platformStats.proposalsThisMonth} gerada(s) neste mês
+            {stats.proposalsThisMonth} gerada(s) neste mês
           </p>
         </div>
 
@@ -250,7 +316,7 @@ export function AdminUsersPanel({
             <TrendingUp className="size-4 text-violet-600" />
           </div>
           <p className="mt-2 font-mono text-3xl font-semibold">
-            {platformStats.totalCrmClients}
+            {stats.totalCrmClients}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Cadastrados em toda a plataforma
@@ -263,6 +329,8 @@ export function AdminUsersPanel({
         <div className="inline-flex flex-wrap rounded-lg border bg-background p-1">
           {[
             { id: "all" as const, label: `Todos (${users.length})` },
+            { id: "google" as const, label: `Google (${metrics.googleCount})` },
+            { id: "credentials" as const, label: `E-mail (${metrics.emailOnlyCount})` },
             { id: "pro" as const, label: `Plano Pro (${metrics.proCount})` },
             { id: "free" as const, label: `Plano Free (${metrics.freeCount})` },
             {
@@ -294,6 +362,18 @@ export function AdminUsersPanel({
               className="h-9 bg-background pl-9 text-xs"
             />
           </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleRefreshUsers}
+            disabled={refreshing}
+            title="Atualizar lista de contas cadastradas"
+          >
+            <RefreshCw className={cn("size-3.5", refreshing && "animate-spin")} />
+            Atualizar
+          </Button>
 
           <Button
             type="button"
@@ -334,20 +414,40 @@ export function AdminUsersPanel({
                   className="grid grid-cols-1 items-center gap-3 px-4 py-3.5 transition-colors hover:bg-muted/25 lg:grid-cols-[1.5fr_1fr_150px_130px_110px_220px] lg:gap-4"
                 >
                   {/* Nome e Email */}
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate text-sm font-semibold text-foreground">
-                        {user.name || "Sem nome"}
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    {user.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={user.image}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="size-8 shrink-0 rounded-full border object-cover"
+                      />
+                    ) : (
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted text-xs font-semibold text-muted-foreground">
+                        {(user.name || user.email).slice(0, 1).toUpperCase()}
                       </span>
-                      {user.isAdmin && (
-                        <Badge variant="brand" className="gap-1 text-[10px]">
-                          <ShieldCheck className="size-3" /> Admin
-                        </Badge>
-                      )}
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-sm font-semibold text-foreground">
+                          {user.name || "Sem nome"}
+                        </span>
+                        {isGoogleAccount(user) && (
+                          <Badge variant="outline" className="gap-1 bg-background text-[10px]">
+                            <GoogleIcon className="size-3" /> Google
+                          </Badge>
+                        )}
+                        {user.isAdmin && (
+                          <Badge variant="brand" className="gap-1 text-[10px]">
+                            <ShieldCheck className="size-3" /> Admin
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {user.email}
+                      </p>
                     </div>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {user.email}
-                    </p>
                   </div>
 
                   {/* Empresa */}
@@ -356,7 +456,12 @@ export function AdminUsersPanel({
                       {user.companyName || "—"}
                     </p>
                     <p className="text-[11px] text-muted-foreground">
-                      Login: {user.provider === "google" ? "Google" : "E-mail/Senha"}
+                      Login:{" "}
+                      {isGoogleAccount(user)
+                        ? user.hasPassword
+                          ? "Google + Senha"
+                          : "Google"
+                        : "E-mail/Senha"}
                     </p>
                   </div>
 
@@ -497,7 +602,9 @@ export function AdminUsersPanel({
                   autoFocus
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  O usuário poderá entrar imediatamente com o e-mail e esta nova senha.
+                  {isGoogleAccount(passwordModalUser) && !passwordModalUser.hasPassword
+                    ? "Esta conta entrou via Google e ainda não possui senha própria. Ao definir uma senha, o usuário poderá entrar tanto pelo Google quanto por e-mail e senha."
+                    : "O usuário poderá entrar imediatamente com o e-mail e esta nova senha."}
                 </p>
               </div>
 

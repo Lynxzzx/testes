@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { CompanyFields } from "@/components/company-fields";
 import { Markdown } from "@/components/markdown";
 import { BriefThermometer } from "@/components/proposal/brief-thermometer";
+import { FlowStepper } from "@/components/proposal/flow-stepper";
 import { TonePicker } from "@/components/tone-picker";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -243,7 +244,7 @@ export function NewProposalForm({
         if (errIdx < 300) throw new Error(msg || "Falha durante a geração.");
         toast.warning("Salvamos o que já estava pronto para você terminar de editar.");
       } else {
-        toast.success("Proposta pronta! Agora revise o valor e envie no WhatsApp.");
+        toast.success("🎉 Proposta pronta! Agora revise o valor e envie no WhatsApp.");
       }
       router.push(`/dashboard/propostas/${proposalId}`);
       router.refresh();
@@ -297,29 +298,17 @@ export function NewProposalForm({
     );
   }
 
+  const briefLen = brief.trim().length;
+  const stepProgress = briefLen === 0 ? 15 : briefLen < 60 ? 24 : 33;
+
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="mt-6 space-y-5">
-      {/* Barra visual de 3 passos (Revelação Progressiva) */}
-      <div className="grid grid-cols-3 gap-2 rounded-xl border bg-background p-2 text-xs shadow-2xs">
-        <div className="flex items-center justify-center gap-1.5 rounded-lg bg-brand/10 px-2 py-2 font-semibold text-brand">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand text-[11px] text-white">
-            1
-          </span>
-          <span className="truncate">Cole a mensagem</span>
-        </div>
-        <div className="flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-muted-foreground">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold">
-            2
-          </span>
-          <span className="truncate">Revise o valor</span>
-        </div>
-        <div className="flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-muted-foreground">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-[11px] font-semibold">
-            3
-          </span>
-          <span className="truncate">Envie o link</span>
-        </div>
-      </div>
+      {/* Barra conectada de 3 passos (Gradiente de Meta + Continuidade + Miller) */}
+      <FlowStepper
+        step={1}
+        progressPct={stepProgress}
+        nudge={briefLen >= 20 ? "Tudo pronto! Toque no botão roxo" : undefined}
+      />
 
       {limitReached && (
         <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 sm:flex-row sm:items-center">

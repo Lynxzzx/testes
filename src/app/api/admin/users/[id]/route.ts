@@ -49,7 +49,7 @@ export async function PATCH(
   }
 
   await connectDB();
-  const target = await User.findById(id);
+  const target = await User.findById(id).select("+passwordHash");
   if (!target) {
     return NextResponse.json({ error: "Usuário não encontrado." }, { status: 404 });
   }
@@ -127,8 +127,12 @@ export async function PATCH(
       id: target._id.toString(),
       name: target.name,
       email: target.email,
+      image: target.image || "",
       plan: target.plan,
       isAdmin: Boolean(target.isAdmin),
+      provider: target.provider ?? "credentials",
+      googleLinked: Boolean(target.googleLinked) || target.provider === "google",
+      hasPassword: Boolean(target.passwordHash),
       companyName: target.company?.name || "",
       subscriptionStatus: target.subscriptionStatus || "",
       currentPeriodEnd: target.currentPeriodEnd

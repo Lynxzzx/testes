@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CheckCircle2,
   Download,
   FileSignature,
   MessageCircle,
+  PartyPopper,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
@@ -16,7 +17,7 @@ import {
 } from "@/components/proposal/signature-modal";
 import { Button } from "@/components/ui/button";
 import { extractProposalTotalBrl, formatBrl } from "@/lib/proposal-charts";
-import { formatDate } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 
 type PublicProposalProps = {
   id: string;
@@ -49,6 +50,8 @@ type PublicProposalProps = {
 export function PublicProposalView({ proposal }: { proposal: PublicProposalProps }) {
   const [status, setStatus] = useState(proposal.status);
   const [modalOpen, setModalOpen] = useState(false);
+  const [justSigned, setJustSigned] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [signature, setSignature] = useState<{
     signerName: string;
     signerDocument: string;
@@ -63,6 +66,21 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
     signerIp: proposal.signerIp || "",
   });
 
+  useEffect(() => {
+    function onScroll() {
+      const el = document.documentElement;
+      const max = el.scrollHeight - el.clientHeight;
+      if (max <= 0) {
+        setScrollProgress(0);
+        return;
+      }
+      setScrollProgress(Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100))));
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   const isApproved = status === "approved" || status === "final";
   const c = proposal.company;
   const brandColor =
@@ -72,6 +90,7 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
 
   function handleSigned(res: SignatureResult) {
     setStatus("approved");
+    setJustSigned(true);
     setSignature({
       signerName: res.signerName,
       signerDocument: res.signerDocument,
@@ -139,6 +158,16 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
             )}
           </div>
         </div>
+        {/* Barra discreta de progresso de leitura (Gradiente de Meta + Continuidade) */}
+        <div className="h-[3px] w-full bg-slate-100">
+          <div
+            className="h-full transition-[width] duration-150 ease-out"
+            style={{
+              width: `${scrollProgress}%`,
+              backgroundColor: isApproved ? "#059669" : brandColor,
+            }}
+          />
+        </div>
       </header>
 
       {/* Folha principal da proposta */}
@@ -200,14 +229,18 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
         {/* Bloco inferior: Certificado de Assinatura Digital ou CTA de Aprovação */}
         <section
           id="aceite-proposta"
-          className="mt-8 scroll-mt-24 overflow-hidden rounded-2xl border bg-white p-6 shadow-sm sm:p-8"
+          className={cn(
+            "mt-8 scroll-mt-24 overflow-hidden rounded-2xl border bg-white p-6 shadow-sm sm:p-8",
+            isApproved && "border-emerald-500/30 bg-gradient-to-b from-emerald-50/60 to-white",
+            justSigned && "animate-pop-in"
+          )}
         >
           {isApproved ? (
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-600">
-                    <CheckCircle2 className="size-6" />
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-emerald-500/20 pb-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs">
+                    {justSigned ? <PartyPopper className="size-6" /> : <CheckCircle2 className="size-6" />}
                   </span>
                   <div>
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
@@ -216,6 +249,10 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
                     <h3 className="text-lg font-semibold text-slate-900">
                       Proposta Aprovada e Assinada Digitalmente
                     </h3>
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      Tudo certo! O responsável já foi avisado da sua aprovação. Você pode baixar o
+                      PDF com certificado ou chamar no WhatsApp.
+                    </p>
                   </div>
                 </div>
 

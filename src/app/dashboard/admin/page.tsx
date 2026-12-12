@@ -18,8 +18,9 @@ export default async function AdminDashboardPage() {
   const [rawUsers, proposalCountsByUser, totalProposals, proposalsThisMonth, totalCrmClients] =
     await Promise.all([
       User.find({})
-        .sort({ createdAt: -1 })
-        .limit(500)
+        .select("+passwordHash")
+        .sort({ createdAt: -1, _id: -1 })
+        .limit(2000)
         .lean(),
       Proposal.aggregate<{ _id: unknown; count: number }>([
         { $group: { _id: "$user", count: { $sum: 1 } } },
@@ -38,14 +39,20 @@ export default async function AdminDashboardPage() {
     const id = u._id.toString();
     const usedThisMonth = u.usage?.period === period ? u.usage?.count ?? 0 : 0;
     const createdAtDate = (u as unknown as { createdAt?: Date }).createdAt ?? new Date();
+    const provider = u.provider ?? "credentials";
+    const googleLinked = Boolean((u as { googleLinked?: boolean }).googleLinked) || provider === "google";
+    const hasPassword = Boolean((u as { passwordHash?: string }).passwordHash);
 
     return {
       id,
       name: u.name || "",
       email: u.email,
+      image: u.image || "",
       plan: (u.plan as "free" | "pro") ?? "free",
       isAdmin: isUserAdmin(u),
-      provider: u.provider ?? "credentials",
+      provider,
+      googleLinked,
+      hasPassword,
       companyName: u.company?.name || "",
       subscriptionStatus: u.subscriptionStatus || "",
       currentPeriodEnd: u.currentPeriodEnd ? u.currentPeriodEnd.toISOString() : null,

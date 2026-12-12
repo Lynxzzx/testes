@@ -17,21 +17,21 @@ export function BriefThermometer({
 
   const hasLength = len >= 140;
   const hasGoalOrPain =
-    /\b(objetivo|meta|dor|problema|desafio|precisa|quer|aumentar|reduzir|melhorar|automatizar|vender|converter|criar|desenvolver|implantar|reformular|site|sistema|app|plataforma|consultoria)\b/i.test(
+    /\b(objetivo|meta|dor|problema|desafio|precisa|precisamos|quer|quero|aumentar|reduzir|melhorar|automatizar|vender|converter|criar|desenvolver|implantar|reformular|site|sistema|app|plataforma|consultoria|logo|logotipo|identidade|marca|card[áa]pio|insta|instagram|reels|posts?|tr[áa]fego|an[úu]ncios?|gest[ãa]o|landing|fotos?|v[íi]deo|edi[çc][ãa]o|copy|design|divulgar|atrair|clientes|abrir|abrindo)\b/i.test(
       text
     );
   const hasTimeline =
-    /\b(\d+\s*(dia|dias|semana|semanas|mês|mes|meses|ano|anos)|prazo|urgente|entrega|lançamento|lancamento|cronograma)\b/i.test(
+    /\b(\d+\s*(dia|dias|semana|semanas|m[êe]s|meses|ano|anos)|prazo|urgente|urg[êe]ncia|entrega|lan[çc]amento|cronograma|amanh[ãa]|hoje|sexta|segunda|ter[çc]a|quarta|quinta|s[áa]bado|domingo|semana que vem|m[êe]s que vem|quinzena|r[áa]pido|correndo|essa semana|pr[óo]xim[ao])\b/i.test(
       text
     );
   const hasBudget =
     Boolean(suggestMarketPricing) ||
-    /\b(r\$|\d+\s*mil|orçamento|orcamento|verba|investimento|teto|valor|preço|preco|mensalidade)\b/i.test(
+    /\b(r\$|\d+(?:[.,]\d+)?\s*(?:mil|k)|mil\s*reais|or[çc]amento|verba|investimento|teto|valor|pre[çc]o|mensalidade|apertado|quanto\s*(fica|custa|cobra)|faixa|parcela|pix)\b/i.test(
       text
     );
   const hasDecisionMaker =
     Boolean(clientName && clientName.trim().length >= 2) ||
-    /\b(sócio|socio|diretor|gerente|ceo|fundador|decisor|dr\.|dra\.|equipe|unidades|clínica|clinica|loja|empresa)\b/i.test(
+    /\b(s[óo]cio|diretor|gerente|ceo|fundador|decisor|dr\.|dra\.|equipe|unidades|cl[íi]nica|loja|empresa|cafeteria|restaurante|escrit[óo]rio|sal[ãa]o|barbearia|consult[óo]rio|academia|ag[êe]ncia|dono|dona|propriet[áa]ri[oa])\b/i.test(
       text
     );
 
@@ -49,12 +49,9 @@ export function BriefThermometer({
 
   const score = checks.filter((c) => c.ok).length;
 
+  // Navalha de Occam: evita texto redundante quando o campo ainda está vazio
   if (len === 0) {
-    return (
-      <div className="rounded-lg border bg-muted/20 px-3.5 py-2.5 text-xs text-muted-foreground">
-        Cole a mensagem do cliente acima ou toque em um dos exemplos abaixo para testar em 1 clique.
-      </div>
-    );
+    return null;
   }
 
   let level: "weak" | "good" | "killer" = "weak";

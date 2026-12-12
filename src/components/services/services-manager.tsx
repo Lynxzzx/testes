@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, Loader2, Plus, Sparkles, Tag, Trash2 } from "lucide-react";
+import { ArrowRight, Check, Loader2, Plus, Sparkles, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatBrl } from "@/lib/proposal-charts";
+import { formatBrl, parseFlexiblePriceInput } from "@/lib/proposal-charts";
 import { cn } from "@/lib/utils";
 
 export type UserService = {
@@ -59,8 +59,13 @@ export function ServicesManager({ initialServices }: { initialServices: UserServ
   const [unit, setUnit] = useState<UserService["unit"]>("projeto");
   const [description, setDescription] = useState("");
   const [saving, setSaving] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   async function persist(nextList: UserService[], successMsg: string) {
+    const prev = services;
+    // Atualização otimista (Limiar de Doherty)
+    setServices(nextList);
     setSaving(true);
     try {
       const res = await fetch("/api/user", {
@@ -70,10 +75,13 @@ export function ServicesManager({ initialServices }: { initialServices: UserServ
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Erro ao salvar serviços");
-      setServices(nextList);
+      setJustSaved(true);
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setJustSaved(false), 2200);
       toast.success(successMsg);
       router.refresh();
     } catch (err) {
+      setServices(prev);
       toast.error((err as Error).message);
     } finally {
       setSaving(false);
@@ -82,10 +90,10 @@ export function ServicesManager({ initialServices }: { initialServices: UserServ
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
-    const numericPrice = Number.parseFloat(price.replace(",", "."));
+    const numericPrice = parseFlexiblePriceInput(price);
     if (name.trim().length < 2) return toast.error("Dê um nome para o serviço.");
-    if (!Number.isFinite(numericPrice) || numericPrice < 0) {
-      return toast.error("Informe um valor válido em reais.");
+    if (numericPrice === null || !Number.isFinite(numericPrice) || numericPrice < 0) {
+      return toast.error("Informe um valor válido em reais (ex.: 1.800 ou 1,8 mil).");
     }
 
     const next: UserService[] = [
@@ -179,12 +187,11 @@ export function ServicesManager({ initialServices }: { initialServices: UserServ
             <Label htmlFor="svc-price">Valor (R$) *</Label>
             <Input
               id="svc-price"
-              type="number"
-              min="0"
-              step="10"
+              type="text"
+              inputMode="decimal"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              placeholder="1800"
+              placeholder="Ex.: 1.800 ou 1,8 mil"
               required
             />
           </div>
@@ -227,16 +234,23 @@ export function ServicesManager({ initialServices }: { initialServices: UserServ
             Seus valores salvos ({services.length})
           </h2>
           {services.length > 0 && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={saving}
-              onClick={() => persist(services, "Valores atualizados!")}
-            >
-              {saving && <Loader2 className="animate-spin" />}
-              Salvar alterações
-            </Button>
+            <div className="flex items-center gap-2.5">
+              {justSaved && !saving && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                  <Check className="size-3.5" /> Salvo
+                </span>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={saving}
+                onClick={() => persist(services, "Valores atualizados!")}
+              >
+                {saving && <Loader2 className="animate-spin" />}
+                Salvar alterações
+              </Button>
+            </div>
           )}
         </div>
 
@@ -252,7 +266,7 @@ export function ServicesManager({ initialServices }: { initialServices: UserServ
           <div className="mt-4 space-y-3">
             {services.map((svc, idx) => (
               <div
-                key={`${idx}-${svc.name}`}
+                key={idx}
                 className="grid gap-3 rounded-xl border bg-muted/20 p-3.5 sm:grid-cols-[1.4fr_140px_140px_44px] sm:items-center"
               >
                 <div className="space-y-1.5">

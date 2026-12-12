@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -76,6 +76,10 @@ export function StatusSelect({
   const [current, setCurrent] = useState<ProposalStatus>(status);
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    setCurrent(status);
+  }, [status]);
+
   if (current === "generating" || current === "error") {
     return <StatusBadge status={current} />;
   }
@@ -83,8 +87,12 @@ export function StatusSelect({
   const s = MAP[current] ?? MAP.draft;
 
   async function selectStatus(next: "draft" | "sent" | "approved" | "rejected") {
+    const prev = current;
     const normalizedCurrent = current === "final" ? "approved" : current;
     if (next === normalizedCurrent) return;
+    // Atualização otimista (<50ms — Limiar de Doherty)
+    setCurrent(next);
+    onStatusChange?.(next);
     setSaving(true);
     try {
       const res = await fetch(`/api/proposals/${proposalId}`, {
@@ -93,11 +101,11 @@ export function StatusSelect({
         body: JSON.stringify({ status: next }),
       });
       if (!res.ok) throw new Error("Não foi possível atualizar o status.");
-      setCurrent(next);
-      onStatusChange?.(next);
       toast.success(`Status alterado para "${MAP[next].label}".`);
       router.refresh();
     } catch (err) {
+      setCurrent(prev);
+      onStatusChange?.(prev);
       toast.error((err as Error).message);
     } finally {
       setSaving(false);

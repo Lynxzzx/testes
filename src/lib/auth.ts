@@ -98,13 +98,14 @@ export const authOptions: NextAuthOptions = {
         if (!email) return false;
         try {
           await connectDB();
-          const existing = await User.findOne({ email }).lean();
+          const existing = await User.findOne({ email }).select("+passwordHash").lean();
           const googleName = user.name?.trim() ?? "";
 
           if (existing) {
-            const set: Record<string, unknown> = { onboarded: true };
+            const set: Record<string, unknown> = { onboarded: true, googleLinked: true };
             if (user.image) set.image = user.image;
             if (!existing.name && googleName) set.name = googleName;
+            if (!existing.passwordHash) set.provider = "google";
             await User.updateOne({ _id: existing._id }, { $set: set });
           } else {
             await User.create({
@@ -112,7 +113,10 @@ export const authOptions: NextAuthOptions = {
               name: googleName,
               image: user.image ?? "",
               provider: "google",
+              googleLinked: true,
               onboarded: true,
+              plan: "free",
+              usage: { period: "", count: 0 },
               company: {
                 name: googleName,
                 email,

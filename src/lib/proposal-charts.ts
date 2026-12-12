@@ -23,11 +23,62 @@ function stripMarkdown(text: string): string {
 }
 
 /**
- * Extrai valor numérico em reais de uma string como "R$ 7.500,00" ou "R$ 1.200".
+ * Lei de Postel: aceita entradas flexíveis de preços digitados por humanos
+ * ("1.800", "1800", "1800,50", "R$ 1.800,00", "1,8 mil", "2 mil", "1.5k", "2k")
+ * e converte para número limpo em reais.
+ */
+export function parseFlexiblePriceInput(raw: string): number | null {
+  const cleaned = raw.replace(/\s+/g, " ").trim();
+  if (!cleaned) return null;
+
+  // Ex.: "1,8 mil", "2 mil", "1.5k", "2k"
+  const multMatch = cleaned.match(/([\d.,]+)\s*(mil|k)\b/i);
+  if (multMatch) {
+    const normalized = multMatch[1].replace(/\./g, "").replace(",", ".");
+    const base = Number.parseFloat(normalized);
+    if (Number.isFinite(base) && base >= 0) {
+      return Math.round(base * 1000 * 100) / 100;
+    }
+  }
+
+  // Remove R$ e espaços internos
+  const stripped = cleaned.replace(/R\$\s*/gi, "").trim();
+  // Se tiver vírgula decimal brasileira (ex: 1.800,50 ou 1800,50)
+  if (/^\d{1,3}(\.\d{3})*,\d{1,2}$/.test(stripped) || /^\d+,\d{1,2}$/.test(stripped)) {
+    const val = Number.parseFloat(stripped.replace(/\./g, "").replace(",", "."));
+    return Number.isFinite(val) && val >= 0 ? val : null;
+  }
+  // Se tiver separador de milhar com ponto (ex: 1.800 ou 12.500)
+  if (/^\d{1,3}(\.\d{3})+$/.test(stripped)) {
+    const val = Number.parseFloat(stripped.replace(/\./g, ""));
+    return Number.isFinite(val) && val >= 0 ? val : null;
+  }
+  // Número simples com ou sem ponto decimal (ex: 1800 ou 1800.50)
+  const fallbackMatch = stripped.match(/(\d+(?:\.\d+)?)/);
+  if (fallbackMatch) {
+    const val = Number.parseFloat(fallbackMatch[1]);
+    return Number.isFinite(val) && val >= 0 ? val : null;
+  }
+  return null;
+}
+
+/**
+ * Extrai valor numérico em reais de uma string como "R$ 7.500,00", "R$ 1.200",
+ * "R$ 1,5 mil" ou "R$ 2k" (sem confundir com textos como "Semana 2" ou anos).
  */
 export function parseBrlAmount(raw: string): number | null {
   const cleaned = raw.replace(/\s+/g, " ").trim();
-  const match = cleaned.match(/R\$\s*([\d.]+(?:,\d{1,2})?)/i) || cleaned.match(/\b(\d{1,3}(?:\.\d{3})+(?:,\d{2})?)\b/);
+
+  // Ex.: "R$ 1,5 mil", "R$ 2k"
+  const brlMult = cleaned.match(/R\$\s*([\d.,]+)\s*(mil|k)\b/i);
+  if (brlMult) {
+    const base = Number.parseFloat(brlMult[1].replace(/\./g, "").replace(",", "."));
+    if (Number.isFinite(base) && base > 0) return Math.round(base * 1000 * 100) / 100;
+  }
+
+  const match =
+    cleaned.match(/R\$\s*([\d.]+(?:,\d{1,2})?)/i) ||
+    cleaned.match(/\b(\d{1,3}(?:\.\d{3})+(?:,\d{2})?)\b/);
   if (!match) return null;
   const numStr = match[1].replace(/\./g, "").replace(",", ".");
   const value = Number.parseFloat(numStr);

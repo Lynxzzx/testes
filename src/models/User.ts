@@ -36,6 +36,7 @@ const UserSchema = new Schema(
     image: { type: String, default: "" },
     passwordHash: { type: String, select: false },
     provider: { type: String, enum: ["credentials", "google"], default: "credentials" },
+    googleLinked: { type: Boolean, default: false },
 
     onboarded: { type: Boolean, default: true },
     isAdmin: { type: Boolean, default: false },
