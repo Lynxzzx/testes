@@ -10,44 +10,27 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Markdown } from "@/components/markdown";
+import { IntroMediaPlayer } from "@/components/proposal/intro-media-player";
 import {
   SignatureModal,
   type SignatureResult,
 } from "@/components/proposal/signature-modal";
 import { Button } from "@/components/ui/button";
 import { extractProposalTotalBrl, formatBrl } from "@/lib/proposal-charts";
+import type { PublicProposalData } from "@/lib/public-proposal-loader";
 import { cn, formatDate } from "@/lib/utils";
 
-type PublicProposalProps = {
-  id: string;
-  title: string;
-  clientName: string;
-  content: string;
-  status: string;
-  createdAt: string;
-  approvedAt?: string | null;
-  approvedByName?: string;
-  signerName?: string;
-  signerDocument?: string;
-  signatureImage?: string;
-  signedAt?: string | null;
-  signerIp?: string;
-  watermark: boolean;
-  company: {
-    name?: string;
-    cnpj?: string;
-    email?: string;
-    phone?: string;
-    website?: string;
-    address?: string;
-    responsible?: string;
-    logo?: string;
-    brandColor?: string;
-  };
-};
+type PublicProposalProps = PublicProposalData;
 
-export function PublicProposalView({ proposal }: { proposal: PublicProposalProps }) {
+export function PublicProposalView({
+  proposal,
+  demoMode = false,
+}: {
+  proposal: PublicProposalProps;
+  demoMode?: boolean;
+}) {
   const [status, setStatus] = useState(proposal.status);
   const [modalOpen, setModalOpen] = useState(false);
   const [justSigned, setJustSigned] = useState(false);
@@ -132,12 +115,28 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Button variant="outline" size="sm" className="min-h-10 sm:min-h-9" asChild>
-              <a href={`/api/public/proposals/${proposal.id}/pdf`}>
+            {demoMode ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="min-h-10 sm:min-h-9"
+                onClick={() =>
+                  toast.info(
+                    "No modo demonstração o PDF é ilustrativo. Crie sua conta grátis para gerar PDFs reais com sua marca!"
+                  )
+                }
+              >
                 <Download className="size-4" />
                 <span className="hidden sm:inline">Baixar PDF</span>
-              </a>
-            </Button>
+              </Button>
+            ) : (
+              <Button variant="outline" size="sm" className="min-h-10 sm:min-h-9" asChild>
+                <a href={`/api/public/proposals/${proposal.id}/pdf`}>
+                  <Download className="size-4" />
+                  <span className="hidden sm:inline">Baixar PDF</span>
+                </a>
+              </Button>
+            )}
 
             {isApproved ? (
               <span className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-700">
@@ -172,6 +171,13 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
 
       {/* Folha principal da proposta */}
       <main className="mx-auto mt-6 max-w-4xl px-4 sm:mt-10 sm:px-6">
+        <IntroMediaPlayer
+          media={proposal.introMedia}
+          demoAudioText={proposal.demoAudioText}
+          speakerName={c?.responsible || c?.name}
+          brandColor={brandColor}
+        />
+
         <article className="overflow-hidden rounded-2xl border bg-white shadow-sm">
           {/* Cabeçalho institucional */}
           <div
@@ -257,21 +263,49 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" asChild>
-                    <a href={`/api/public/proposals/${proposal.id}/pdf`}>
+                  {demoMode ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        toast.info(
+                          "No modo demonstração o PDF é ilustrativo. Crie sua conta grátis para gerar PDFs reais com sua marca!"
+                        )
+                      }
+                    >
                       <Download className="size-4" /> Baixar PDF com Certificado
-                    </a>
-                  </Button>
-                  {whatsHref && (
+                    </Button>
+                  ) : (
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={`/api/public/proposals/${proposal.id}/pdf`}>
+                        <Download className="size-4" /> Baixar PDF com Certificado
+                      </a>
+                    </Button>
+                  )}
+                  {demoMode ? (
                     <Button
                       size="sm"
                       className="bg-emerald-600 text-white hover:bg-emerald-700"
-                      asChild
+                      onClick={() =>
+                        toast.info(
+                          "Aqui o cliente abre direto o seu WhatsApp com uma mensagem avisando que aprovou!"
+                        )
+                      }
                     >
-                      <a href={whatsHref} target="_blank" rel="noopener noreferrer">
-                        <MessageCircle className="size-4" /> Falar no WhatsApp
-                      </a>
+                      <MessageCircle className="size-4" /> Falar no WhatsApp
                     </Button>
+                  ) : (
+                    whatsHref && (
+                      <Button
+                        size="sm"
+                        className="bg-emerald-600 text-white hover:bg-emerald-700"
+                        asChild
+                      >
+                        <a href={whatsHref} target="_blank" rel="noopener noreferrer">
+                          <MessageCircle className="size-4" /> Falar no WhatsApp
+                        </a>
+                      </Button>
+                    )
                   )}
                 </div>
               </div>
@@ -423,6 +457,7 @@ export function PublicProposalView({ proposal }: { proposal: PublicProposalProps
         defaultName={proposal.clientName}
         brandColor={brandColor}
         totalFormatted={totalBrl > 0 ? formatBrl(totalBrl) : null}
+        demoMode={demoMode}
         onSuccess={handleSigned}
       />
     </div>

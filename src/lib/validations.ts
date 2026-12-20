@@ -68,6 +68,7 @@ export const generateSchema = z.object({
 
 export const updateProposalSchema = z.object({
   title: z.string().trim().min(3).max(160).optional(),
+  slug: z.string().trim().max(64).optional(),
   clientName: z.string().trim().max(160).optional(),
   content: z.string().max(100_000).optional(),
   status: z.enum(["draft", "sent", "approved", "rejected", "final"]).optional(),
@@ -81,6 +82,7 @@ export const registerSchema = z.object({
 
 export const updateUserSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
+  brandSlug: z.string().trim().max(50).optional(),
   company: companySchema.partial().optional(),
   services: z.array(serviceItemSchema).max(50).optional(),
   logo: z

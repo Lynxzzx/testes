@@ -19,8 +19,10 @@ import {
 import { toast } from "sonner";
 import { CompanyFields } from "@/components/company-fields";
 import { Markdown } from "@/components/markdown";
+import { AudioBriefInput } from "@/components/proposal/audio-brief-input";
 import { BriefThermometer } from "@/components/proposal/brief-thermometer";
 import { FlowStepper } from "@/components/proposal/flow-stepper";
+import { VagueBriefDetector } from "@/components/proposal/vague-brief-detector";
 import { TonePicker } from "@/components/tone-picker";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -347,6 +349,23 @@ export function NewProposalForm({
           placeholder="Cole aqui a mensagem que o cliente mandou no WhatsApp..."
           className="mt-3 min-h-44 resize-y leading-relaxed sm:min-h-52"
         />
+
+        {/* Áudio do WhatsApp → Proposta pronta */}
+        <AudioBriefInput
+          disabled={limitReached}
+          onBriefReady={({ brief: transcribed, clientName: detectedClient }) => {
+            setBrief(transcribed);
+            if (detectedClient && !clientName.trim()) {
+              setClientName(detectedClient);
+            }
+            setHighlightSubmit(true);
+            setTimeout(() => submitBtnRef.current?.focus(), 60);
+            setTimeout(() => setHighlightSubmit(false), 2600);
+          }}
+        />
+
+        {/* Detector de Pedido Vago (3 perguntas prontas antes do preço) */}
+        <VagueBriefDetector brief={brief} />
 
         {/* Botões de Testar em 1 clique */}
         <div className="mt-3">

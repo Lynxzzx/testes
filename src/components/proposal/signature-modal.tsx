@@ -38,6 +38,7 @@ export function SignatureModal({
   defaultName = "",
   brandColor = "#4f46e5",
   totalFormatted,
+  demoMode = false,
   onSuccess,
 }: {
   open: boolean;
@@ -47,6 +48,7 @@ export function SignatureModal({
   defaultName?: string;
   brandColor?: string;
   totalFormatted?: string | null;
+  demoMode?: boolean;
   onSuccess: (res: SignatureResult) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -150,6 +152,20 @@ export function SignatureModal({
     const signatureImage = canvasRef.current.toDataURL("image/png");
     setSubmitting(true);
     try {
+      if (demoMode) {
+        await new Promise((r) => setTimeout(r, 450));
+        toast.success("Simulação concluída! É assim que seu cliente aprova na hora.");
+        onSuccess({
+          signerName: signerName.trim(),
+          signerDocument: signerDocument.trim(),
+          signatureImage,
+          signedAt: new Date().toISOString(),
+          signerIp: "Simulação · Modo Cliente",
+        });
+        onClose();
+        return;
+      }
+
       const res = await fetch(`/api/public/proposals/${proposalId}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

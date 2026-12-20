@@ -22,12 +22,15 @@ import {
   PartyPopper,
   PencilLine,
   Save,
+  Sparkles,
   Trash2,
+  Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { StatusSelect, type ProposalStatus } from "@/components/dashboard/status-badge";
 import { Markdown } from "@/components/markdown";
 import { FlowStepper } from "@/components/proposal/flow-stepper";
+import { IntroMediaRecorder } from "@/components/proposal/intro-media-recorder";
 import { RiskRadarCard } from "@/components/proposal/risk-radar-card";
 import { SectionEditor } from "@/components/proposal/section-editor";
 import { Button } from "@/components/ui/button";
@@ -42,11 +45,17 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { RiskRadarItem } from "@/lib/ai/prompts";
 import { extractProposalTotalBrl, formatBrl } from "@/lib/proposal-charts";
+import type { IntroMediaPayload } from "@/lib/public-proposal-loader";
+import { buildPublicProposalPath } from "@/lib/slug-shared";
 import { cn, formatDate } from "@/lib/utils";
 
 type ProposalData = {
   id: string;
   title: string;
+  slug?: string;
+  brandSlug?: string;
+  userAvatar?: string;
+  introMedia?: IntroMediaPayload | null;
   clientName: string;
   brief?: string;
   content: string;
@@ -77,7 +86,7 @@ type ProposalData = {
 type ViewMode = "preview" | "sections" | "edit" | "split";
 
 function buildDefaultWhatsappMessage(opts: {
-  id: string;
+  publicPath: string;
   clientName?: string;
   title: string;
   origin?: string;
@@ -85,13 +94,16 @@ function buildDefaultWhatsappMessage(opts: {
   const greeting = opts.clientName?.trim()
     ? `Oi, ${opts.clientName.trim()}!`
     : "Oi!";
-  const link = opts.origin ? `${opts.origin}/p/${opts.id}` : `/p/${opts.id}`;
+  const link = opts.origin ? `${opts.origin}${opts.publicPath}` : opts.publicPath;
   return `${greeting} Montei sua proposta certinha aqui, dá uma olhada: ${link}`;
 }
 
 export function ProposalEditor({ initial }: { initial: ProposalData }) {
   const router = useRouter();
   const [title, setTitle] = useState(initial.title);
+  const [slug, setSlug] = useState(initial.slug ?? "");
+  const [editingSlug, setEditingSlug] = useState(false);
+  const [slugDraft, setSlugDraft] = useState(initial.slug ?? "");
   const [content, setContent] = useState(initial.content);
   const [status, setStatus] = useState<ProposalStatus>(initial.status);
   const [error, setError] = useState(initial.error);
@@ -103,6 +115,8 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
   const [justSaved, setJustSaved] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
+  const [simplifying, setSimplifying] = useState(false);
+  const [beforeSimplifyContent, setBeforeSimplifyContent] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedWhats, setCopiedWhats] = useState(false);
@@ -111,10 +125,24 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
   const justSavedRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isApproved = status === "approved" || status === "final";
 
+  const publicPath = useMemo(
+    () =>
+      buildPublicProposalPath({
+        id: initial.id,
+        brandSlug: initial.brandSlug,
+        slug,
+      }),
+    [initial.id, initial.brandSlug, slug]
+  );
+
   const totalBrl = useMemo(() => extractProposalTotalBrl(content), [content]);
   const [whatsMessage, setWhatsMessage] = useState(() =>
     buildDefaultWhatsappMessage({
-      id: initial.id,
+      publicPath: buildPublicProposalPath({
+        id: initial.id,
+        brandSlug: initial.brandSlug,
+        slug: initial.slug,
+      }),
       clientName: initial.clientName,
       title: initial.title,
     })
@@ -126,14 +154,14 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
       const origin = typeof window !== "undefined" ? window.location.origin : "";
       setWhatsMessage(
         buildDefaultWhatsappMessage({
-          id: initial.id,
+          publicPath,
           clientName: initial.clientName,
           title,
           origin,
         })
       );
     }
-  }, [title, initial.id, initial.clientName, whatsEdited]);
+  }, [title, publicPath, initial.clientName, whatsEdited]);
 
   // Se a proposta ainda estiver gerando em background, busca atualizações periodicamente
   useEffect(() => {
@@ -265,7 +293,7 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
     if (dirty || status === "draft") {
       await saveChanges(status === "draft" ? "sent" : undefined, true);
     }
-    const url = `${window.location.origin}/p/${initial.id}`;
+    const url = `${window.location.origin}${publicPath}`;
     await navigator.clipboard.writeText(url);
     setCopiedLink(true);
     toast.success("Link copiado! Agora é só colar para o cliente.");
@@ -280,12 +308,70 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
     const msg = whatsEdited
       ? whatsMessage
       : buildDefaultWhatsappMessage({
-          id: initial.id,
+          publicPath,
           clientName: initial.clientName,
           title,
           origin,
         });
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+  }
+
+  async function handleSaveSlug() {
+    const clean = slugDraft.trim();
+    if (clean.length < 2) return toast.error("Informe ao menos 2 caracteres para o link.");
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/proposals/${initial.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: clean }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Erro ao atualizar endereço.");
+      if (data.slug) {
+        setSlug(data.slug);
+        setSlugDraft(data.slug);
+      }
+      setEditingSlug(false);
+      toast.success("Endereço da proposta atualizado!");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSimplify() {
+    if (!content.trim() || simplifying) return;
+    setSimplifying(true);
+    const snapshot = content;
+    try {
+      const res = await fetch(`/api/proposals/${initial.id}/simplify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.content) {
+        throw new Error(data.error ?? "Não foi possível traduzir o texto.");
+      }
+      setBeforeSimplifyContent(snapshot);
+      setContent(data.content);
+      setDirty(true);
+      toast.success("Proposta traduzida pra linguagem simples! Valores e prazos mantidos.");
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setSimplifying(false);
+    }
+  }
+
+  function handleUndoSimplify() {
+    if (beforeSimplifyContent === null) return;
+    setContent(beforeSimplifyContent);
+    setBeforeSimplifyContent(null);
+    setDirty(true);
+    toast.info("Texto original restaurado.");
   }
 
   async function handleCopy() {
@@ -452,7 +538,7 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem asChild>
-                <Link href={`/p/${initial.id}`} target="_blank">
+                <Link href={publicPath} target="_blank">
                   <ExternalLink className="size-4" />
                   Ver como o cliente recebe
                 </Link>
@@ -593,15 +679,47 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
               </button>
             </div>
 
-            {initial.watermark ? (
-              <Link href="/dashboard/plano" className="text-xs text-muted-foreground hover:text-brand">
-                PDF com marca d&apos;água · <span className="font-medium text-brand">Tirar no Pro →</span>
-              </Link>
-            ) : (
-              <span className="text-xs font-medium text-emerald-700">
-                ✓ PDF sem marca d&apos;água
-              </span>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {status !== "generating" && content && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={simplifying}
+                  onClick={handleSimplify}
+                  className="min-h-9 border-brand/30 text-xs font-medium text-brand hover:bg-brand/10 hover:text-brand"
+                >
+                  {simplifying ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="size-3.5" />
+                  )}
+                  {simplifying ? "Traduzindo…" : "Traduzir tecnicês → cliente leigo"}
+                </Button>
+              )}
+
+              {beforeSimplifyContent !== null && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleUndoSimplify}
+                  className="min-h-9 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  <Undo2 className="size-3.5" /> Desfazer
+                </Button>
+              )}
+
+              {initial.watermark ? (
+                <Link href="/dashboard/plano" className="hidden text-xs text-muted-foreground hover:text-brand xl:inline">
+                  PDF com marca d&apos;água · <span className="font-medium text-brand">Tirar no Pro →</span>
+                </Link>
+              ) : (
+                <span className="hidden text-xs font-medium text-emerald-700 xl:inline">
+                  ✓ PDF sem marca d&apos;água
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Área de edição/prévia */}
@@ -698,9 +816,16 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
             )}
           </div>
 
-          {/* Card WhatsApp no mobile/tablet */}
+          {/* Recado pessoal e Card WhatsApp no mobile/tablet */}
           {content && status !== "generating" && (
-            <section className="mt-6 rounded-xl border bg-background p-4 shadow-xs sm:p-6 lg:hidden">
+            <div className="mt-6 space-y-4 lg:hidden">
+              <IntroMediaRecorder
+                proposalId={initial.id}
+                clientName={initial.clientName}
+                initialMedia={initial.introMedia}
+              />
+
+              <section className="rounded-xl border bg-background p-4 shadow-xs sm:p-6">
               <div className="flex flex-col gap-3">
                 <div className="flex items-center gap-2.5">
                   <span className="flex size-9 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600">
@@ -738,7 +863,8 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
                   </Button>
                 </div>
               </div>
-            </section>
+              </section>
+            </div>
           )}
         </div>
 
@@ -778,11 +904,58 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
                     Copiar link
                   </Button>
                   <Button type="button" variant="outline" size="sm" asChild className="h-9">
-                    <Link href={`/p/${initial.id}`} target="_blank">
+                    <Link href={publicPath} target="_blank">
                       <ExternalLink /> Ver link
                     </Link>
                   </Button>
                 </div>
+              </div>
+
+              {/* URL limpa com a marca */}
+              <div className="mt-3 rounded-lg border bg-muted/30 px-2.5 py-2 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-mono text-foreground">{publicPath}</span>
+                  {initial.brandSlug && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSlugDraft(slug);
+                        setEditingSlug((v) => !v);
+                      }}
+                      className="shrink-0 font-medium text-brand hover:underline"
+                    >
+                      {editingSlug ? "Fechar" : "Editar link"}
+                    </button>
+                  )}
+                </div>
+                {editingSlug && (
+                  <div className="mt-2 flex items-center gap-1.5">
+                    <Input
+                      value={slugDraft}
+                      onChange={(e) =>
+                        setSlugDraft(
+                          e.target.value
+                            .toLowerCase()
+                            .replace(/[^a-z0-9-]+/g, "-")
+                            .replace(/--+/g, "-")
+                            .slice(0, 48)
+                        )
+                      }
+                      placeholder="identidade-visual"
+                      className="h-8 bg-background font-mono text-xs"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="brand"
+                      onClick={handleSaveSlug}
+                      disabled={saving}
+                      className="h-8 px-2.5 text-xs"
+                    >
+                      OK
+                    </Button>
+                  </div>
+                )}
               </div>
 
               <div className="mt-3.5 border-t pt-3">
@@ -809,6 +982,12 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
                 />
               </div>
             </div>
+
+            <IntroMediaRecorder
+              proposalId={initial.id}
+              clientName={initial.clientName}
+              initialMedia={initial.introMedia}
+            />
 
             <RiskRadarCard
               compact

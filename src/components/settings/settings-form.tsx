@@ -17,6 +17,7 @@ import type { Tone } from "@/lib/plans";
 export function SettingsForm({
   initialName,
   email,
+  initialBrandSlug,
   initialCompany,
   initialLogo,
   initialBrandColor,
@@ -24,6 +25,7 @@ export function SettingsForm({
 }: {
   initialName: string;
   email: string;
+  initialBrandSlug: string;
   initialCompany: CompanyValues;
   initialLogo: string;
   initialBrandColor: string;
@@ -31,6 +33,7 @@ export function SettingsForm({
 }) {
   const router = useRouter();
   const [name, setName] = useState(initialName);
+  const [brandSlug, setBrandSlug] = useState(initialBrandSlug);
   const [company, setCompany] = useState<CompanyValues>(initialCompany);
   const [logo, setLogo] = useState(initialLogo);
   const [brandColor, setBrandColor] = useState(initialBrandColor || "#4f46e5");
@@ -45,10 +48,18 @@ export function SettingsForm({
       const res = await fetch("/api/user", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, company, logo, brandColor: validColor, tone }),
+        body: JSON.stringify({
+          name,
+          brandSlug,
+          company,
+          logo,
+          brandColor: validColor,
+          tone,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Erro ao salvar configurações");
+      if (typeof data.brandSlug === "string") setBrandSlug(data.brandSlug);
       toast.success("Configurações salvas com sucesso!");
       router.refresh();
     } catch (err) {
@@ -77,6 +88,37 @@ export function SettingsForm({
               <Label>Cor primária da marca no PDF</Label>
               <BrandColorPicker value={brandColor} onChange={setBrandColor} />
             </div>
+          </div>
+
+          <div className="space-y-2 border-b pb-6">
+            <Label htmlFor="brand-slug">Seu endereço personalizado das propostas</Label>
+            <div className="flex overflow-hidden rounded-lg border bg-background focus-within:ring-2 focus-within:ring-ring/25">
+              <span className="inline-flex shrink-0 items-center border-r bg-muted/50 px-3 text-xs font-medium text-muted-foreground sm:text-sm">
+                usepropoz.com.br/
+              </span>
+              <input
+                id="brand-slug"
+                type="text"
+                value={brandSlug}
+                onChange={(e) =>
+                  setBrandSlug(
+                    e.target.value
+                      .toLowerCase()
+                      .replace(/[^a-z0-9-]+/g, "-")
+                      .replace(/--+/g, "-")
+                      .slice(0, 40)
+                  )
+                }
+                placeholder="sua-marca"
+                className="h-11 min-w-0 flex-1 bg-transparent px-3 text-base outline-none sm:h-10 sm:text-sm"
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Seus links ficam profissionais:{" "}
+              <span className="font-mono text-foreground">
+                usepropoz.com.br/{brandSlug || "sua-marca"}/nome-da-proposta
+              </span>
+            </p>
           </div>
 
           <CompanyFields value={company} onChange={setCompany} />

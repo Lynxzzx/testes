@@ -33,6 +33,7 @@ const UserSchema = new Schema(
   {
     name: { type: String, default: "" },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    brandSlug: { type: String, default: "", lowercase: true, trim: true, index: true },
     image: { type: String, default: "" },
     passwordHash: { type: String, select: false },
     provider: { type: String, enum: ["credentials", "google"], default: "credentials" },

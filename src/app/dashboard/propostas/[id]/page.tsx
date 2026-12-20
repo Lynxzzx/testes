@@ -4,6 +4,7 @@ import { isValidObjectId } from "mongoose";
 import { ProposalEditor } from "@/components/proposal/proposal-editor";
 import type { ProposalStatus } from "@/components/dashboard/status-badge";
 import { getCurrentUser } from "@/lib/current-user";
+import { ensureUserBrandSlug, generateUniqueProposalSlug } from "@/lib/slug";
 import { getPlan } from "@/lib/usage";
 import { Proposal } from "@/models/Proposal";
 
@@ -22,12 +23,39 @@ export default async function ProposalDetailPage({
   if (!proposal) notFound();
 
   const plan = getPlan(user);
+  const brandSlug = await ensureUserBrandSlug(user._id.toString());
+  let proposalSlug = proposal.slug || "";
+  if (!proposalSlug && proposal.title) {
+    proposalSlug = await generateUniqueProposalSlug(
+      user._id.toString(),
+      proposal.title,
+      proposal._id.toString()
+    );
+    await Proposal.updateOne({ _id: proposal._id }, { $set: { slug: proposalSlug } }).catch(
+      () => {}
+    );
+  }
+
+  const rawMedia = proposal.introMedia;
+  const introMedia =
+    rawMedia && (rawMedia.type === "audio" || rawMedia.type === "video") && rawMedia.dataUrl
+      ? {
+          type: rawMedia.type as "audio" | "video",
+          dataUrl: rawMedia.dataUrl,
+          durationSec: rawMedia.durationSec ?? 0,
+          caption: rawMedia.caption ?? "",
+        }
+      : null;
 
   return (
     <ProposalEditor
       initial={{
         id: proposal._id.toString(),
         title: proposal.title,
+        slug: proposalSlug,
+        brandSlug,
+        userAvatar: user.image || "",
+        introMedia,
         clientName: proposal.clientName ?? "",
         brief: proposal.brief ?? "",
         content: proposal.content ?? "",

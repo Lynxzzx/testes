@@ -5,6 +5,7 @@ const ProposalSchema = new Schema(
     user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     clientId: { type: Schema.Types.ObjectId, ref: "Client", index: true },
     title: { type: String, required: true, trim: true, maxlength: 160 },
+    slug: { type: String, default: "", lowercase: true, trim: true },
     clientName: { type: String, default: "", trim: true },
     brief: { type: String, required: true },
     tone: { type: String, enum: ["formal", "consultivo", "direto"], default: "consultivo" },
@@ -80,7 +81,13 @@ const ProposalSchema = new Schema(
     aiModel: { type: String, default: "" },
     error: { type: String, default: "" },
 
-    // Rastreamento do link público interativo (/p/[id]) e Assinatura Digital
+    // Rastreamento do link público interativo (/p/[id] ou /[brandSlug]/[slug]) e Assinatura Digital
+    introMedia: {
+      type: { type: String, enum: ["audio", "video", ""], default: "" },
+      dataUrl: { type: String, default: "" },
+      durationSec: { type: Number, default: 0 },
+      caption: { type: String, default: "" },
+    },
     viewCount: { type: Number, default: 0 },
     lastViewedAt: { type: Date },
     approvedAt: { type: Date },
@@ -96,6 +103,7 @@ const ProposalSchema = new Schema(
 );
 
 ProposalSchema.index({ user: 1, createdAt: -1 });
+ProposalSchema.index({ user: 1, slug: 1 });
 
 export type ProposalDoc = InferSchemaType<typeof ProposalSchema> & {
   _id: mongoose.Types.ObjectId;

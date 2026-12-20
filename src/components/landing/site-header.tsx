@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 
 const links = [
   { href: "#como-funciona", label: "Como funciona" },
+  { href: "/demo", label: "Testar como cliente" },
   { href: "#exemplos", label: "Exemplos" },
   { href: "#precos", label: "Preços" },
   { href: "#faq", label: "FAQ" },

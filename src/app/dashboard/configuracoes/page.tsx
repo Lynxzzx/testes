@@ -4,6 +4,7 @@ import { SettingsForm } from "@/components/settings/settings-form";
 import { toCompanyValues } from "@/lib/company";
 import { getCurrentUser } from "@/lib/current-user";
 import type { Tone } from "@/lib/plans";
+import { deriveBrandSlug } from "@/lib/slug";
 
 export const metadata: Metadata = { title: "Conta e marca" };
 
@@ -19,6 +20,9 @@ export default async function SettingsPage() {
       <SettingsForm
         initialName={user.name || ""}
         email={user.email}
+        initialBrandSlug={
+          user.brandSlug || deriveBrandSlug(user.company?.name, user.name, user.email)
+        }
         initialCompany={toCompanyValues(user.company)}
         initialLogo={user.company?.logo ?? ""}
         initialBrandColor={user.company?.brandColor || "#4f46e5"}

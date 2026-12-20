@@ -3,6 +3,7 @@ import { isValidObjectId } from "mongoose";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { extractProposalTotalBrl } from "@/lib/proposal-charts";
+import { generateUniqueProposalSlug, slugifySegment } from "@/lib/slug";
 import { updateProposalSchema } from "@/lib/validations";
 import { Activity } from "@/models/Activity";
 import { Proposal } from "@/models/Proposal";
@@ -25,6 +26,7 @@ export async function GET(_req: Request, { params }: Ctx) {
   return NextResponse.json({
     id: proposal._id.toString(),
     title: proposal.title,
+    slug: proposal.slug || "",
     status: proposal.status,
     content: proposal.content,
     error: proposal.error,
@@ -49,7 +51,19 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
 
   const prevStatus = proposal.status;
-  Object.assign(proposal, parsed.data);
+  const { slug: requestedSlug, ...restData } = parsed.data;
+  Object.assign(proposal, restData);
+
+  if (requestedSlug !== undefined) {
+    const cleanedSlug = slugifySegment(requestedSlug, 48);
+    if (cleanedSlug.length >= 2) {
+      proposal.slug = await generateUniqueProposalSlug(
+        session.user.id,
+        cleanedSlug,
+        proposal._id.toString()
+      );
+    }
+  }
 
   if (parsed.data.content !== undefined) {
     const computedVal = extractProposalTotalBrl(parsed.data.content);
@@ -95,7 +109,11 @@ export async function PATCH(req: Request, { params }: Ctx) {
     }).catch(() => {});
   }
 
-  return NextResponse.json({ ok: true, updatedAt: proposal.updatedAt });
+  return NextResponse.json({
+    ok: true,
+    updatedAt: proposal.updatedAt,
+    slug: proposal.slug || "",
+  });
 }
 
 export async function DELETE(_req: Request, { params }: Ctx) {

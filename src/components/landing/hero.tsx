@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, FileText, Sparkles } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, FileText, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function Hero() {
@@ -32,7 +32,9 @@ export function Hero() {
               </Link>
             </Button>
             <Button asChild size="lg" variant="outline" className="h-12 w-full text-base sm:h-11 sm:w-auto sm:text-sm">
-              <a href="#exemplos">Ver exemplos</a>
+              <Link href="/demo">
+                <Eye className="size-4" /> Testar como se fosse seu cliente
+              </Link>
             </Button>
           </div>
           <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">

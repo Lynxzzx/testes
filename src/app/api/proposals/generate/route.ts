@@ -9,6 +9,7 @@ import {
 } from "@/lib/ai/prompts";
 import { consumeCredit, refundCredit } from "@/lib/usage";
 import { extractProposalTotalBrl } from "@/lib/proposal-charts";
+import { ensureUserBrandSlug, generateUniqueProposalSlug } from "@/lib/slug";
 import { generateSchema } from "@/lib/validations";
 import { Activity } from "@/models/Activity";
 import { Client } from "@/models/Client";
@@ -110,10 +111,16 @@ export async function POST(req: Request) {
     brandColor: user.company?.brandColor || "#4f46e5",
   };
 
+  const [, initialSlug] = await Promise.all([
+    ensureUserBrandSlug(userId),
+    generateUniqueProposalSlug(userId, initialTitle),
+  ]);
+
   const proposal = await Proposal.create({
     user: userId,
     ...(linkedClientId ? { clientId: linkedClientId } : {}),
     title: initialTitle,
+    slug: initialSlug,
     clientName: input.clientName,
     brief: input.brief,
     tone: input.tone,
@@ -190,10 +197,14 @@ export async function POST(req: Request) {
         const dealValue = extractProposalTotalBrl(finalContent);
         const generatedH1 = !hasExplicitTitle ? extractH1Title(finalContent) : "";
         const finalTitle = generatedH1 || initialTitle;
+        const finalSlug = generatedH1
+          ? await generateUniqueProposalSlug(userId, finalTitle, proposal._id.toString())
+          : initialSlug;
         await Proposal.updateOne(
           { _id: proposal._id },
           {
             title: finalTitle,
+            slug: finalSlug,
             content: finalContent,
             riskRadar,
             dealValue,
