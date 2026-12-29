@@ -8,6 +8,7 @@ import {
   extractRiskRadarFromOutput,
 } from "@/lib/ai/prompts";
 import { consumeCredit, refundCredit } from "@/lib/usage";
+import { sendMetaCapiEvent } from "@/lib/meta-capi";
 import { extractProposalTotalBrl } from "@/lib/proposal-charts";
 import { ensureUserBrandSlug, generateUniqueProposalSlug } from "@/lib/slug";
 import { generateSchema } from "@/lib/validations";
@@ -111,10 +112,12 @@ export async function POST(req: Request) {
     brandColor: user.company?.brandColor || "#4f46e5",
   };
 
-  const [, initialSlug] = await Promise.all([
+  const [existingValidCount, , initialSlug] = await Promise.all([
+    Proposal.countDocuments({ user: userId, status: { $ne: "error" } }),
     ensureUserBrandSlug(userId),
     generateUniqueProposalSlug(userId, initialTitle),
   ]);
+  const isFirstProposal = existingValidCount === 0;
 
   const proposal = await Proposal.create({
     user: userId,
@@ -222,6 +225,15 @@ export async function POST(req: Request) {
           title: "Proposta comercial gerada com IA",
           description: `${finalTitle}${trimmedClientName ? ` · Cliente: ${trimmedClientName}` : ""}`,
         }).catch(() => {});
+
+        if (isFirstProposal) {
+          sendMetaCapiEvent({
+            eventName: "FirstProposalCreated",
+            eventId: `first_prop_${proposal._id.toString()}`,
+            email: user.email,
+            userId,
+          }).catch(() => {});
+        }
       } catch (err) {
         console.error("[generate] erro durante o stream", err);
         const message = err instanceof Error ? err.message : "Falha durante a geração";
@@ -256,6 +268,12 @@ export async function POST(req: Request) {
       "X-Accel-Buffering": "no",
       "X-Proposal-Id": proposal._id.toString(),
       "X-AI-Model": model,
+      ...(isFirstProposal
+        ? {
+            "X-First-Proposal": "1",
+            "X-First-Proposal-Event-Id": `first_prop_${proposal._id.toString()}`,
+          }
+        : {}),
     },
   });
 }

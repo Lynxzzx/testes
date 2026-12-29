@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CheckCircle2, Info } from "lucide-react";
 import { CheckoutButton, PortalButton } from "@/components/billing/billing-actions";
+import { PurchaseTracker } from "@/components/billing/purchase-tracker";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { PricingCards } from "@/components/pricing-cards";
 import { Badge } from "@/components/ui/badge";
@@ -78,18 +79,27 @@ export default async function PlanPage({
 
   const usage = getUsage(user);
   const isPro = usage.plan === "pro";
+  const paymentConfirmed = status === "sucesso" && isPro && Boolean(session_id);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
+      {paymentConfirmed && session_id && <PurchaseTracker sessionId={session_id} />}
       <PageHeader
         title="Plano e cobrança"
         description="Gerencie sua assinatura e acompanhe o consumo mensal de propostas."
       />
 
-      {status === "sucesso" && (
+      {status === "sucesso" && isPro && (
         <div className="mt-6 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800">
           <CheckCircle2 className="size-4 shrink-0" />
           Pagamento confirmado! Seu plano Pro já está ativo.
+        </div>
+      )}
+      {status === "sucesso" && !isPro && (
+        <div className="mt-6 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900">
+          <Info className="size-4 shrink-0" />
+          Estamos aguardando a confirmação do pagamento pelo Stripe. Assim que aprovado, o Plano Pro
+          ativa automaticamente.
         </div>
       )}
       {status === "cancelado" && (
@@ -146,6 +156,34 @@ export default async function PlanPage({
             )
           }
         />
+      </div>
+
+      {/* Transparência do funcionamento da assinatura */}
+      <div className="mt-8 rounded-xl border bg-background p-5 text-sm shadow-xs sm:p-6">
+        <h2 className="font-semibold">Como funciona a assinatura Pro</h2>
+        <div className="mt-4 grid gap-4 text-xs leading-relaxed text-muted-foreground sm:grid-cols-3">
+          <div>
+            <p className="font-semibold text-foreground">Valor e periodicidade</p>
+            <p className="mt-1">
+              R$ 39 por mês no cartão (renovação mensal automática) ou R$ 39 no Pix (pagamento
+              avulso com 30 dias de acesso, sem renovação).
+            </p>
+          </div>
+          <div>
+            <p className="font-semibold text-foreground">Ativação e pagamento seguro</p>
+            <p className="mt-1">
+              Processado pelo Stripe em ambiente protegido. O Plano Pro só é ativado após a
+              confirmação efetiva do pagamento.
+            </p>
+          </div>
+          <div>
+            <p className="font-semibold text-foreground">Cancelamento simples</p>
+            <p className="mt-1">
+              Sem fidelidade: cancele quando quiser pelo portal do Stripe neste painel. Suas
+              propostas já criadas continuam salvas na conta.
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

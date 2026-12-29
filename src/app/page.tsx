@@ -6,8 +6,10 @@ import {
   FinalCta,
   HowItWorks,
   Pricing,
+  RealSocialProof,
   SiteFooter,
   SocialProof,
+  ViewTrackingSpotlight,
 } from "@/components/landing/sections";
 import { SiteHeader } from "@/components/landing/site-header";
 import { auth } from "@/lib/auth";
@@ -23,7 +25,9 @@ export default async function LandingPage() {
         <Hero />
         <SocialProof />
         <HowItWorks />
+        <ViewTrackingSpotlight />
         <Examples />
+        <RealSocialProof />
         <Features />
         <Pricing />
         <Faq />

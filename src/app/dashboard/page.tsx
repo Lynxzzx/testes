@@ -86,7 +86,7 @@ export default async function DashboardPage({
             </Button>
             <Button asChild variant="brand" className="min-h-10 sm:min-h-9">
               <Link href="/dashboard/propostas/nova">
-                <Plus /> Montar proposta agora (30s)
+                <Plus /> Criar proposta agora
               </Link>
             </Button>
           </div>
@@ -104,7 +104,7 @@ export default async function DashboardPage({
           </p>
           <Button asChild variant="brand" size="lg" className="mt-6 min-h-12">
             <Link href="/dashboard/propostas/nova">
-              <Plus /> Montar proposta agora (30s)
+              <Plus /> Criar proposta agora
             </Link>
           </Button>
         </div>

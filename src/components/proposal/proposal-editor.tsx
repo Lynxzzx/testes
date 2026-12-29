@@ -47,6 +47,7 @@ import type { RiskRadarItem } from "@/lib/ai/prompts";
 import { extractProposalTotalBrl, formatBrl } from "@/lib/proposal-charts";
 import type { IntroMediaPayload } from "@/lib/public-proposal-loader";
 import { buildPublicProposalPath } from "@/lib/slug-shared";
+import { hasFiredOnce, markFiredOnce, trackMetaEvent } from "@/lib/tracking";
 import { cn, formatDate } from "@/lib/utils";
 
 type ProposalData = {
@@ -295,6 +296,16 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
     }
     const url = `${window.location.origin}${publicPath}`;
     await navigator.clipboard.writeText(url);
+    const shareKey = `propoz_shared_${initial.id}`;
+    if (!hasFiredOnce(shareKey)) {
+      markFiredOnce(shareKey);
+      trackMetaEvent({
+        eventName: "ProposalShared",
+        eventId: `share_${initial.id}`,
+        isCustom: true,
+        customData: { content_name: "copy_link" },
+      });
+    }
     setCopiedLink(true);
     toast.success("Link copiado! Agora é só colar para o cliente.");
     setTimeout(() => setCopiedLink(false), 2500);
@@ -303,6 +314,16 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
   async function handleSendWhatsApp() {
     if (dirty || status === "draft") {
       await saveChanges(status === "draft" ? "sent" : undefined, true);
+    }
+    const shareKey = `propoz_shared_${initial.id}`;
+    if (!hasFiredOnce(shareKey)) {
+      markFiredOnce(shareKey);
+      trackMetaEvent({
+        eventName: "ProposalShared",
+        eventId: `share_${initial.id}`,
+        isCustom: true,
+        customData: { content_name: "whatsapp" },
+      });
     }
     const origin = window.location.origin;
     const msg = whatsEdited

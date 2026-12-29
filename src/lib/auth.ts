@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME, USE_SECURE_COOKIES } from "@/lib/auth-cookie";
 import { connectDB } from "@/lib/db";
+import { sendMetaCapiEvent } from "@/lib/meta-capi";
 import { User } from "@/models/User";
 
 const providers: NextAuthOptions["providers"] = [
@@ -108,7 +109,7 @@ export const authOptions: NextAuthOptions = {
             if (!existing.passwordHash) set.provider = "google";
             await User.updateOne({ _id: existing._id }, { $set: set });
           } else {
-            await User.create({
+            const created = await User.create({
               email,
               name: googleName,
               image: user.image ?? "",
@@ -123,6 +124,13 @@ export const authOptions: NextAuthOptions = {
                 responsible: googleName,
               },
             });
+            sendMetaCapiEvent({
+              eventName: "CompleteRegistration",
+              eventId: `google_reg_${created._id.toString()}`,
+              email,
+              userId: created._id.toString(),
+              customData: { content_name: "google" },
+            }).catch(() => {});
           }
         } catch (err) {
           console.error("[auth] erro ao sincronizar login Google:", err);

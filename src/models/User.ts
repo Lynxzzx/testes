@@ -58,6 +58,14 @@ const UserSchema = new Schema(
     preferences: {
       tone: { type: String, enum: ["formal", "consultivo", "direto"], default: "consultivo" },
     },
+    acquisition: {
+      utmSource: { type: String, default: "" },
+      utmMedium: { type: String, default: "" },
+      utmCampaign: { type: String, default: "" },
+      utmContent: { type: String, default: "" },
+      utmTerm: { type: String, default: "" },
+      landingPath: { type: String, default: "" },
+    },
   },
   { timestamps: true }
 );

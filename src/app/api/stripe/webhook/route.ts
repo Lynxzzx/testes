@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { connectDB } from "@/lib/db";
+import { sendMetaCapiEvent } from "@/lib/meta-capi";
 import { ACTIVE_STATUSES, getPeriodEnd, getStripe } from "@/lib/stripe";
 import { User } from "@/models/User";
 
@@ -64,6 +65,8 @@ export async function POST(req: Request) {
       case "checkout.session.completed":
       case "checkout.session.async_payment_succeeded": {
         const session = event.data.object as Stripe.Checkout.Session;
+        const ownerId = session.metadata?.userId || session.client_reference_id || undefined;
+        const customerEmail = session.customer_details?.email || session.customer_email || undefined;
         if (session.mode === "subscription" && session.subscription) {
           const subId =
             typeof session.subscription === "string"
@@ -74,8 +77,36 @@ export async function POST(req: Request) {
             sub.metadata = { ...sub.metadata, userId: session.client_reference_id };
           }
           await syncSubscription(sub);
+          if (session.payment_status === "paid" || ACTIVE_STATUSES.includes(sub.status)) {
+            sendMetaCapiEvent({
+              eventName: "Purchase",
+              eventId: `stripe_purchase_${session.id}`,
+              email: customerEmail,
+              userId: ownerId,
+              customData: {
+                value: 39,
+                currency: "BRL",
+                content_name: "Propoz Pro",
+                payment_method: "subscription",
+              },
+            }).catch(() => {});
+          }
         } else if (session.mode === "payment") {
           await activateOneTimePro(session);
+          if (session.payment_status === "paid") {
+            sendMetaCapiEvent({
+              eventName: "Purchase",
+              eventId: `stripe_purchase_${session.id}`,
+              email: customerEmail,
+              userId: ownerId,
+              customData: {
+                value: 39,
+                currency: "BRL",
+                content_name: "Propoz Pro",
+                payment_method: "pix",
+              },
+            }).catch(() => {});
+          }
         }
         break;
       }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
+import { sendMetaCapiEvent } from "@/lib/meta-capi";
 import { getStripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 import { User } from "@/models/User";
@@ -130,6 +131,10 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const paymentMethod: "pix" | "subscription" =
     body?.paymentMethod === "pix" ? "pix" : "subscription";
+  const metaEventId =
+    typeof body?.metaEventId === "string" && body.metaEventId.trim().length >= 3
+      ? body.metaEventId.trim().slice(0, 120)
+      : "";
 
   try {
     await connectDB();
@@ -162,6 +167,24 @@ export async function POST(req: Request) {
     const successUrl = `${baseUrl}/dashboard/plano?status=sucesso&session_id={CHECKOUT_SESSION_ID}`;
     const cancelUrl = `${baseUrl}/dashboard/plano?status=cancelado`;
 
+    if (metaEventId) {
+      const forwarded = req.headers.get("x-forwarded-for") || "";
+      sendMetaCapiEvent({
+        eventName: "InitiateCheckout",
+        eventId: metaEventId,
+        email: user.email,
+        userId: user._id.toString(),
+        clientIp: forwarded.split(",")[0]?.trim() || req.headers.get("x-real-ip") || undefined,
+        userAgent: req.headers.get("user-agent") || undefined,
+        customData: {
+          value: 39,
+          currency: "BRL",
+          content_name: "Propoz Pro",
+          payment_method: paymentMethod,
+        },
+      }).catch(() => {});
+    }
+
     // Modo Pix (pagamento avulso de 30 dias em BRL — vai direto para o Pix no Stripe)
     if (paymentMethod === "pix") {
       const lineItem = await resolveOneTimeLineItem(stripe, process.env.STRIPE_PRO_PRICE_ID);
@@ -185,13 +208,10 @@ export async function POST(req: Request) {
         return NextResponse.json({ url: checkout.url });
       } catch (pixErr) {
         console.error("[stripe/checkout pix]", pixErr);
-        const rawMsg = (pixErr as Error)?.message ?? "";
         return NextResponse.json(
           {
             error:
-              "O Pix ainda não está ativo na sua conta Stripe. Acesse dashboard.stripe.com/settings/payment_methods e clique em 'Ativar' ao lado de Pix. (" +
-              rawMsg +
-              ")",
+              "O pagamento via Pix está temporariamente indisponível. Tente assinar no cartão ou fale com o suporte.",
           },
           { status: 400 }
         );
@@ -217,9 +237,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ url: checkout.url });
   } catch (err) {
     console.error("[stripe/checkout v3]", err);
-    const detail = err instanceof Error ? err.message : "Erro desconhecido";
     return NextResponse.json(
-      { error: `Não foi possível iniciar o pagamento: ${detail}` },
+      { error: "Não foi possível abrir o checkout agora. Tente novamente em instantes." },
       { status: 500 }
     );
   }

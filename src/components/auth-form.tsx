@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
-import { Loader2 } from "lucide-react";
+import { Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { createEventId, getStoredAcquisition, trackMetaEvent } from "@/lib/tracking";
 
 const ERRORS: Record<string, string> = {
   CredentialsSignin: "Email ou senha incorretos.",
@@ -46,6 +47,13 @@ export function AuthForm({
   const router = useRouter();
   const [loading, setLoading] = useState<"form" | "google" | null>(null);
   const [error, setError] = useState(initialError ? ERRORS[initialError] ?? ERRORS.Default : "");
+  const [inAppBrowser, setInAppBrowser] = useState(false);
+
+  useEffect(() => {
+    if (typeof navigator !== "undefined") {
+      setInAppBrowser(/FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent));
+    }
+  }, []);
 
   async function handleGoogleLogin() {
     setError("");
@@ -76,13 +84,27 @@ export function AuthForm({
 
     try {
       if (mode === "register") {
+        const regEventId = createEventId("reg");
+        const acquisition = getStoredAcquisition();
         const res = await fetch("/api/auth/register", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name: fd.get("name"), email, password }),
+          body: JSON.stringify({
+            name: fd.get("name"),
+            email,
+            password,
+            acquisition,
+            metaEventId: regEventId,
+          }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? "Erro ao criar conta");
+        trackMetaEvent({
+          eventName: "CompleteRegistration",
+          eventId: regEventId,
+          customData: { content_name: "credentials" },
+          sendCapi: false,
+        });
       }
 
       const result = await signIn("credentials", { email, password, redirect: false });
@@ -122,6 +144,15 @@ export function AuthForm({
 
       {googleEnabled && (
         <>
+          {inAppBrowser && (
+            <div className="mt-5 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-950">
+              <Info className="mt-0.5 size-4 shrink-0 text-amber-700" />
+              <p>
+                Você abriu pelo Instagram/Facebook. Se o login com Google não abrir aqui, use{" "}
+                <strong>email e senha logo abaixo</strong> ou toque em <strong>⋯ → Abrir no navegador</strong>.
+              </p>
+            </div>
+          )}
           <Button
             type="button"
             variant="outline"

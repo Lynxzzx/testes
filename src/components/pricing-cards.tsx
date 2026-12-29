@@ -25,12 +25,14 @@ export function PricingCards({
           >
             {pro && (
               <span className="absolute -top-3 left-8 rounded-full bg-brand px-3 py-0.5 text-xs font-medium text-white">
-                Mais popular
+                Propostas ilimitadas
               </span>
             )}
             <h3 className="text-lg font-semibold">{plan.name}</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              {pro ? "Para quem envia propostas toda semana." : "Para experimentar sem compromisso."}
+              {pro
+                ? "Ideal quando você envia mais de 3 propostas por mês ou quer tudo sem marca d'água."
+                : "Para testar na prática com clientes reais, sem cartão de crédito."}
             </p>
             <div className="mt-6 flex items-baseline gap-1">
               <span className="text-4xl font-semibold tracking-tight">R$ {plan.price}</span>

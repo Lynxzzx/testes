@@ -31,6 +31,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { CompanyValues } from "@/lib/company";
 import { DEFAULT_SECTIONS, SECTIONS, type SectionKey, type Tone } from "@/lib/plans";
+import { trackMetaEvent } from "@/lib/tracking";
 import { cn } from "@/lib/utils";
 
 const TEST_PRESETS = [
@@ -155,7 +156,7 @@ export function NewProposalForm({
     setClientName(preset.clientName);
     setBrief(preset.brief);
     setHighlightSubmit(true);
-    toast.success("Exemplo preenchido! Agora toque em \"Montar proposta agora (30s)\".");
+    toast.success("Exemplo preenchido! Agora toque em \"Criar proposta agora\".");
     setTimeout(() => {
       submitBtnRef.current?.focus();
     }, 50);
@@ -228,6 +229,8 @@ export function NewProposalForm({
       }
 
       proposalId = res.headers.get("X-Proposal-Id");
+      const isFirstProposal = res.headers.get("X-First-Proposal") === "1";
+      const firstProposalEventId = res.headers.get("X-First-Proposal-Event-Id") || "";
       setModel(res.headers.get("X-AI-Model") ?? "");
 
       const reader = res.body.getReader();
@@ -246,6 +249,14 @@ export function NewProposalForm({
         if (errIdx < 300) throw new Error(msg || "Falha durante a geração.");
         toast.warning("Salvamos o que já estava pronto para você terminar de editar.");
       } else {
+        if (isFirstProposal && firstProposalEventId) {
+          trackMetaEvent({
+            eventName: "FirstProposalCreated",
+            eventId: firstProposalEventId,
+            isCustom: true,
+            sendCapi: false,
+          });
+        }
         toast.success("🎉 Proposta pronta! Agora revise o valor e envie no WhatsApp.");
       }
       router.push(`/dashboard/propostas/${proposalId}`);
@@ -314,13 +325,31 @@ export function NewProposalForm({
 
       {limitReached && (
         <div className="flex flex-col items-start justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 sm:flex-row sm:items-center">
-          <p className="flex items-center gap-2 text-sm">
-            <Lock className="size-4 shrink-0 text-amber-600" />
-            Você usou as 3 propostas gratuitas deste mês.
-          </p>
-          <Button asChild size="sm" variant="brand">
+          <div className="flex items-start gap-2 text-sm">
+            <Lock className="mt-0.5 size-4 shrink-0 text-amber-600" />
+            <div>
+              <p className="font-medium">Você usou as 3 propostas grátis deste mês.</p>
+              <p className="text-xs text-muted-foreground">
+                Suas propostas já criadas continuam salvas. Seu limite renova dia 1º ou você pode
+                liberar uso ilimitado agora.
+              </p>
+            </div>
+          </div>
+          <Button asChild size="sm" variant="brand" className="shrink-0">
             <Link href="/dashboard/plano">Liberar ilimitadas — R$ 39/mês</Link>
           </Button>
+        </div>
+      )}
+
+      {!limitReached && usage.plan === "free" && usage.remaining === 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand/20 bg-brand/5 px-4 py-3 text-xs">
+          <span className="text-foreground">
+            Esta é sua <strong>última proposta grátis</strong> deste mês (as anteriores continuam
+            salvas).
+          </span>
+          <Link href="/dashboard/plano" className="font-semibold text-brand hover:underline">
+            Ver Plano Pro (R$ 39/mês) →
+          </Link>
         </div>
       )}
 
@@ -454,7 +483,7 @@ export function NewProposalForm({
             )}
           >
             <Sparkles className="size-4" />
-            Montar proposta agora (30s)
+            Criar proposta agora
           </Button>
         </div>
 

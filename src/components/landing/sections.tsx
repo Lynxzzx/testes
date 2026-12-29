@@ -1,38 +1,60 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  Building2,
+  CheckCircle2,
   ClipboardPaste,
+  Clock,
   Download,
+  Eye,
   FileSignature,
   Gauge,
   Layers,
+  Mic,
   PenLine,
+  Send,
   ShieldCheck,
-  Sparkles,
   Wand2,
+  X,
 } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { PricingCards } from "@/components/pricing-cards";
 import { Button } from "@/components/ui/button";
+import { VERIFIED_TESTIMONIALS } from "@/lib/testimonials";
 
-function SectionHeading({ eyebrow, title, description }: { eyebrow: string; title: string; description?: string }) {
+function SectionHeading({
+  eyebrow,
+  title,
+  description,
+}: {
+  eyebrow: string;
+  title: string;
+  description?: string;
+}) {
   return (
     <div className="mx-auto max-w-2xl text-center">
       <p className="text-sm font-medium text-brand">{eyebrow}</p>
-      <h2 className="mt-2 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h2>
+      <h2 className="mt-2 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+        {title}
+      </h2>
       {description && <p className="mt-4 text-pretty text-muted-foreground">{description}</p>}
     </div>
   );
 }
 
 export function SocialProof() {
-  const items = ["Agências", "Consultorias", "Software houses", "Freelancers", "Arquitetos", "Eventos"];
+  const items = [
+    "Freelancers",
+    "Designers",
+    "Agências digitais",
+    "Social media",
+    "Gestores de tráfego",
+    "Consultores",
+  ];
   return (
     <section className="border-y bg-muted/30">
-      <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-8 sm:flex-row sm:justify-between sm:px-6">
-        <p className="text-sm text-muted-foreground">Feito para quem vive de vender serviços:</p>
-        <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm font-medium text-foreground/70">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-7 sm:flex-row sm:justify-between sm:px-6">
+        <p className="text-sm text-muted-foreground">Feita para quem vende serviços pelo WhatsApp:</p>
+        <div className="flex flex-wrap justify-center gap-x-7 gap-y-2 text-sm font-medium text-foreground/75">
           {items.map((i) => (
             <span key={i}>{i}</span>
           ))}
@@ -46,31 +68,49 @@ export function HowItWorks() {
   const steps = [
     {
       icon: ClipboardPaste,
-      title: "1. Cole a mensagem",
-      text: "Pegue o áudio transcrito ou texto que o cliente mandou no WhatsApp. Não precisa preencher formulários longos.",
+      title: "1. Cole a mensagem ou áudio",
+      text: "Traga o texto que o cliente enviou no WhatsApp, suba o áudio encaminhado ou grave um resumo falando.",
     },
     {
       icon: Wand2,
-      title: "2. Revise o valor na hora",
-      text: "A IA usa seus preços fixos salvos, mostra alertas pra você não trabalhar de graça e deixa clicar no texto para ajustar.",
+      title: "2. Revise valores e escopo",
+      text: "A IA usa seus preços fixos salvos, alerta sobre pedidos vagos e deixa editar qualquer valor ou texto direto na tela.",
     },
     {
-      icon: Building2,
-      title: "3. Envie o link no WhatsApp",
-      text: "Mande com 1 clique. O cliente abre no celular, escolhe o pacote e aprova direto na tela — e você é avisado na hora.",
+      icon: Send,
+      title: "3. Envie o link e acompanhe",
+      text: "Compartilhe um link limpo com a sua marca. Saiba quando o cliente visualizou e receba a aprovação pelo celular.",
     },
   ];
+
+  const manualPains = [
+    "Procurar uma proposta antiga e sair trocando nome, data e valor na pressa",
+    "Perder tempo formatando PDFs no Word, Google Docs ou Canva",
+    "Esquecer de acompanhar orçamentos parados no meio do WhatsApp",
+    "Ficar no escuro sem saber se o cliente sequer abriu o arquivo",
+    "Reescrever escopo e pacotes do zero toda semana",
+  ];
+
+  const propozFlow = [
+    "Cada proposta nasce estruturada a partir da conversa real do cliente",
+    "Link interativo limpo para celular + PDF pronto quando precisar",
+    "Propostas organizadas no painel com status claro de cada negociação",
+    "Registro automático quando o cliente abre o link ou aprova",
+    "Seus serviços, valores fixos e até 3 opções de pacote salvos para reutilizar",
+  ];
+
   return (
-    <section id="como-funciona" className="scroll-mt-20 py-24">
+    <section id="como-funciona" className="scroll-mt-20 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
           eyebrow="Como funciona"
-          title="Três passos. Nenhuma página em branco."
-          description="Pare de copiar e colar propostas antigas. Cada proposta é escrita sob medida para o cliente."
+          title="Chega de improvisar proposta a cada orçamento"
+          description="Menos tempo formatando documento. Mais organização e profissionalismo do pedido à aprovação."
         />
-        <div className="mt-14 grid gap-6 md:grid-cols-3">
+
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
           {steps.map((s, i) => (
-            <div key={s.title} className="relative rounded-2xl border bg-background p-6">
+            <div key={s.title} className="rounded-2xl border bg-background p-6 shadow-xs">
               <div className="flex items-center justify-between">
                 <span className="inline-flex size-10 items-center justify-center rounded-lg border bg-muted/50">
                   <s.icon className="size-5 text-brand" />
@@ -83,112 +123,36 @@ export function HowItWorks() {
           ))}
         </div>
 
-        {/* Gráficos de Impacto Comercial logo abaixo do texto explicativo */}
-        <div className="mt-12 grid gap-6 lg:grid-cols-2">
-          {/* Gráfico 1: Tempo gasto por proposta */}
-          <div className="rounded-2xl border bg-background p-6 shadow-xs">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-brand">
-                  Eficiência operacional
-                </p>
-                <h3 className="mt-1 text-lg font-semibold">
-                  Tempo médio para montar 1 proposta
-                </h3>
-              </div>
-              <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700">
-                -98% de tempo
-              </span>
-            </div>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              Comparativo real entre redigir do zero no Word/Docs e gerar na Propoz.
+        {/* Comparativo honesto de rotina */}
+        <div className="mt-10 grid gap-5 lg:grid-cols-2">
+          <div className="rounded-2xl border bg-muted/25 p-6">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Processo manual tradicional
             </p>
-
-            <div className="mt-6 space-y-5">
-              <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-muted-foreground">
-                    Processo manual (Word + formatação + tabelas)
-                  </span>
-                  <span className="font-mono font-semibold text-foreground">~3h 40min</span>
-                </div>
-                <div className="mt-2 flex h-3 w-full overflow-hidden rounded-full bg-muted">
-                  <div className="bg-slate-400" style={{ width: "45%" }} title="Escrita do texto" />
-                  <div className="bg-slate-500" style={{ width: "30%" }} title="Montagem de tabelas" />
-                  <div className="bg-slate-600" style={{ width: "25%" }} title="Ajuste de layout PDF" />
-                </div>
-                <div className="mt-1.5 flex justify-between text-[11px] text-muted-foreground">
-                  <span>Escrita (1h40)</span>
-                  <span>Escopo e preços (1h)</span>
-                  <span>Formatação PDF (1h)</span>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-brand">Com Propoz (Brief → PDF + Link pronto)</span>
-                  <span className="font-mono font-semibold text-brand">2 min</span>
-                </div>
-                <div className="mt-2 h-3 w-full overflow-hidden rounded-full bg-brand/10">
-                  <div className="h-full rounded-full bg-gradient-to-r from-brand to-violet-500" style={{ width: "6%" }} />
-                </div>
-              </div>
-            </div>
+            <h3 className="mt-1 text-lg font-semibold">Onde o tempo vai embora</h3>
+            <ul className="mt-5 space-y-3 text-sm text-muted-foreground">
+              {manualPains.map((item) => (
+                <li key={item} className="flex items-start gap-2.5">
+                  <X className="mt-0.5 size-4 shrink-0 text-rose-500" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* Gráfico 2: Taxa de fechamento vs Velocidade de envio */}
-          <div className="rounded-2xl border bg-background p-6 shadow-xs">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-brand">
-                  Impacto na conversão
-                </p>
-                <h3 className="mt-1 text-lg font-semibold">
-                  Taxa de fechamento por tempo de envio
-                </h3>
-              </div>
-              <span className="rounded-full bg-brand/10 px-2.5 py-1 text-xs font-semibold text-brand">
-                2,4x mais vendas
-              </span>
-            </div>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              Enviar a proposta ainda com a reunião fresca na memória do cliente multiplica a chance de aceite.
+          <div className="rounded-2xl border border-brand/30 bg-background p-6 shadow-sm">
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand">
+              Com a Propoz
             </p>
-
-            <div className="mt-6 grid grid-cols-4 items-end gap-3 pt-4" style={{ height: 148 }}>
-              {[
-                { label: "Em até 1h", sub: "Com Propoz", value: 68, highlight: true },
-                { label: "Mesmo dia", sub: "Até 8h depois", value: 49, highlight: false },
-                { label: "24h a 48h", sub: "Média do mercado", value: 28, highlight: false },
-                { label: "+3 dias", sub: "Lead esfriou", value: 14, highlight: false },
-              ].map((bar) => (
-                <div key={bar.label} className="flex h-full flex-col items-center justify-end gap-1.5">
-                  <span
-                    className={`font-mono text-xs font-semibold ${
-                      bar.highlight ? "text-brand" : "text-muted-foreground"
-                    }`}
-                  >
-                    {bar.value}%
-                  </span>
-                  <div className="flex w-full flex-1 items-end">
-                    <div
-                      className={`w-full rounded-t-lg transition-all ${
-                        bar.highlight
-                          ? "bg-gradient-to-t from-brand to-violet-500 shadow-sm"
-                          : "bg-slate-200"
-                      }`}
-                      style={{ height: `${bar.value}%` }}
-                    />
-                  </div>
-                  <span className="text-center text-[11px] font-medium leading-tight">
-                    {bar.label}
-                  </span>
-                  <span className="text-center text-[10px] text-muted-foreground">
-                    {bar.sub}
-                  </span>
-                </div>
+            <h3 className="mt-1 text-lg font-semibold">Fluxo organizado do início ao aceite</h3>
+            <ul className="mt-5 space-y-3 text-sm">
+              {propozFlow.map((item) => (
+                <li key={item} className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                  <span>{item}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         </div>
       </div>
@@ -196,98 +160,198 @@ export function HowItWorks() {
   );
 }
 
+export function ViewTrackingSpotlight() {
+  const states = [
+    {
+      icon: Send,
+      badge: "Enviada",
+      badgeClass: "border-brand/25 bg-brand/10 text-brand",
+      title: "Proposta enviada",
+      desc: "Quando você copia o link ou manda no WhatsApp, o status atualiza automaticamente no painel.",
+      meta: "Link pronto · aguardando abertura",
+    },
+    {
+      icon: Eye,
+      badge: "Visualizada · 1x",
+      badgeClass: "border-sky-500/25 bg-sky-500/10 text-sky-700",
+      title: "Proposta visualizada",
+      desc: "Assim que o cliente abre o link (fora você logado), o sistema registra data, hora e quantidade de aberturas.",
+      meta: "Notificação registrada na linha do tempo",
+      highlight: true,
+    },
+    {
+      icon: CheckCircle2,
+      badge: "Aprovada",
+      badgeClass: "border-emerald-500/25 bg-emerald-500/10 text-emerald-700",
+      title: "Proposta aprovada",
+      desc: "Quando o cliente aprova e assina pelo celular, o status vira Aprovada e o certificado aparece no PDF.",
+      meta: "Nome, CPF/CNPJ, assinatura, data e IP",
+    },
+  ];
+
+  return (
+    <section className="border-y bg-muted/30 py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <SectionHeading
+          eyebrow="Acompanhamento em tempo real"
+          title="Chega de ficar se perguntando se o cliente viu sua proposta."
+          description="Acompanhe os estados reais de cada negociação dentro do seu painel — do envio do link até o aceite pelo celular."
+        />
+
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
+          {states.map((st) => (
+            <div
+              key={st.title}
+              className={`rounded-2xl border bg-background p-6 ${
+                st.highlight ? "border-sky-500/40 shadow-md" : "shadow-xs"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex size-10 items-center justify-center rounded-lg border bg-muted/40">
+                  <st.icon className="size-5 text-foreground" />
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium ${st.badgeClass}`}
+                >
+                  {st.badge}
+                </span>
+              </div>
+              <h3 className="mt-5 font-semibold">{st.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{st.desc}</p>
+              <p className="mt-4 flex items-center gap-1.5 border-t pt-3 text-xs text-muted-foreground">
+                <Clock className="size-3.5" /> {st.meta}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-6 text-center text-xs text-muted-foreground">
+          Simulação ilustrativa dos estados reais registrados automaticamente no painel Propoz.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 const examples = [
   {
-    tag: "Agência digital",
-    title: "Gestão de tráfego pago para e-commerce de moda",
-    tone: "Direto",
-    sections: ["Diagnóstico", "Estratégia de mídia", "KPIs", "Investimento mensal"],
-    excerpt:
-      "Nos próximos 90 dias, nosso objetivo é reduzir o CAC em 25% e elevar o ROAS para 4x, reestruturando as campanhas de Meta Ads e Google Shopping...",
-    chartTitle: "Meta de evolução de ROAS (90 dias)",
-    chartBars: [
-      { label: "Mês 1", pct: 45, value: "2.2x" },
-      { label: "Mês 2", pct: 72, value: "3.1x" },
-      { label: "Mês 3", pct: 100, value: "4.0x" },
-    ],
-  },
-  {
-    tag: "Consultoria",
-    title: "Implantação de LGPD em rede de clínicas",
-    tone: "Formal",
-    sections: ["Contexto regulatório", "Metodologia", "Cronograma", "Condições comerciais"],
-    excerpt:
-      "A presente proposta tem por objeto a adequação das 6 unidades à Lei nº 13.709/2018, contemplando mapeamento de dados, políticas internas e treinamento...",
-    chartTitle: "Distribuição das etapas (8 semanas)",
-    chartBars: [
-      { label: "Mapeamento", pct: 30, value: "2 sem" },
-      { label: "Adequação jurídica", pct: 50, value: "4 sem" },
-      { label: "Treinamento", pct: 20, value: "2 sem" },
-    ],
-  },
-  {
-    tag: "Software house",
-    title: "App de delivery white-label para restaurantes",
+    tag: "Identidade Visual",
+    title: "Branding e cardápio digital para cafeteria",
     tone: "Consultivo",
-    sections: ["Entendimento do desafio", "Escopo do MVP", "Roadmap", "Investimento"],
+    sections: ["Resumo", "Escopo protegido", "3 pacotes", "Cronograma"],
     excerpt:
-      "Entendemos que o maior desafio hoje é a dependência dos marketplaces e suas taxas de até 27%. Por isso, recomendamos começar por um MVP enxuto...",
-    chartTitle: "Alocação do orçamento do MVP",
-    chartBars: [
-      { label: "App Mobile & Web", pct: 55, value: "55%" },
-      { label: "Painel + Pagamentos", pct: 30, value: "30%" },
-      { label: "QA & Publicação", pct: 15, value: "15%" },
-    ],
+      "Estrutura clara separando o que está incluso em cada pacote, com limite de revisões definido antes de você começar.",
+  },
+  {
+    tag: "Social Media",
+    title: "Gestão mensal de Instagram para clínica",
+    tone: "Direto",
+    sections: ["Diagnóstico", "Entregas mensais", "Investimento", "Próximos passos"],
+    excerpt:
+      "Apresenta quantidade exata de posts e reels, o que o cliente precisa enviar e as condições comerciais organizadas.",
+  },
+  {
+    tag: "Site & Tráfego",
+    title: "Novo site focado em WhatsApp + campanhas",
+    tone: "Formal",
+    sections: ["Desafio", "Escopo", "Cronograma", "Condições"],
+    excerpt:
+      "Traduz termos técnicos em benefícios fáceis para o cliente leigo entender e aprovar com segurança pelo celular.",
   },
 ];
 
 export function Examples() {
   return (
-    <section id="exemplos" className="scroll-mt-20 border-t bg-muted/30 py-24">
+    <section id="exemplos" className="scroll-mt-20 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
-          eyebrow="Exemplos"
-          title="Propostas que parecem escritas pelo seu melhor vendedor"
-          description="Estruturadas, personalizadas, com gráficos automáticos de cronograma e investimento."
+          eyebrow="Exemplos ilustrativos"
+          title="Propostas organizadas para você vender com mais clareza"
+          description="Veja os formatos que a Propoz estrutura automaticamente e abra uma demonstração completa antes mesmo de criar conta."
         />
-        <div className="mt-14 grid gap-6 lg:grid-cols-3">
+        <div className="mt-12 grid gap-6 lg:grid-cols-3">
           {examples.map((e) => (
             <article
               key={e.title}
-              className="group flex flex-col rounded-2xl border bg-background p-6 shadow-xs transition-shadow hover:shadow-lg"
+              className="flex flex-col rounded-2xl border bg-background p-6 shadow-xs transition-shadow hover:shadow-md"
             >
               <div className="flex items-center justify-between text-xs">
-                <span className="rounded-md bg-brand/10 px-2 py-0.5 font-medium text-brand">{e.tag}</span>
+                <span className="rounded-md bg-brand/10 px-2 py-0.5 font-medium text-brand">
+                  {e.tag}
+                </span>
                 <span className="text-muted-foreground">Tom: {e.tone}</span>
               </div>
               <div className="mt-5 h-1 w-8 rounded-full bg-brand" />
               <h3 className="mt-3 font-semibold leading-snug">{e.title}</h3>
-              <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">{e.excerpt}</p>
-
-              {/* Mini gráfico visual do exemplo */}
-              <div className="mt-4 rounded-xl border bg-muted/30 p-3">
-                <p className="text-[11px] font-medium text-muted-foreground">{e.chartTitle}</p>
-                <div className="mt-2 space-y-1.5">
-                  {e.chartBars.map((b) => (
-                    <div key={b.label} className="grid grid-cols-[110px_1fr_42px] items-center gap-2 text-[11px]">
-                      <span className="truncate text-foreground/80">{b.label}</span>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full rounded-full bg-brand" style={{ width: `${b.pct}%` }} />
-                      </div>
-                      <span className="text-right font-mono font-medium">{b.value}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4 flex flex-wrap gap-1.5 border-t pt-4">
+              <p className="mt-3 flex-1 text-sm leading-relaxed text-muted-foreground">
+                {e.excerpt}
+              </p>
+              <div className="mt-5 flex flex-wrap gap-1.5 border-t pt-4">
                 {e.sections.map((s) => (
-                  <span key={s} className="rounded border px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                  <span
+                    key={s}
+                    className="rounded border px-2 py-0.5 text-[11px] text-muted-foreground"
+                  >
                     {s}
                   </span>
                 ))}
               </div>
             </article>
+          ))}
+        </div>
+        <div className="mt-10 text-center">
+          <Button asChild variant="outline" size="lg" className="min-h-11">
+            <Link href="/demo">
+              <Eye className="size-4" /> Ver uma proposta funcionando na íntegra
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Só renderiza cards quando houver depoimentos reais e autorizados em src/lib/testimonials.ts.
+ */
+export function RealSocialProof() {
+  if (VERIFIED_TESTIMONIALS.length === 0) return null;
+
+  return (
+    <section className="border-t bg-muted/30 py-20">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <SectionHeading
+          eyebrow="Quem usa a Propoz"
+          title="Relatos reais de profissionais e estúdios"
+        />
+        <div className="mt-12 grid gap-6 md:grid-cols-3">
+          {VERIFIED_TESTIMONIALS.map((t) => (
+            <figure key={t.id} className="rounded-2xl border bg-background p-6 shadow-xs">
+              <blockquote className="text-sm leading-relaxed text-foreground">
+                &ldquo;{t.quote}&rdquo;
+              </blockquote>
+              <figcaption className="mt-5 flex items-center gap-3 border-t pt-4">
+                {t.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={t.avatarUrl}
+                    alt={t.name}
+                    className="size-10 rounded-full border object-cover"
+                  />
+                ) : (
+                  <span className="flex size-10 items-center justify-center rounded-full bg-brand/10 text-sm font-semibold text-brand">
+                    {t.name.slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+                <div className="min-w-0 text-xs">
+                  <p className="truncate font-semibold text-foreground">{t.name}</p>
+                  <p className="truncate text-muted-foreground">
+                    {t.role}
+                    {t.company ? ` · ${t.company}` : ""}
+                  </p>
+                </div>
+              </figcaption>
+            </figure>
           ))}
         </div>
       </div>
@@ -297,23 +361,50 @@ export function Examples() {
 
 export function Features() {
   const features = [
-    { icon: Sparkles, title: "Pronta em 30 segundos", text: "Entre com Google em 1 clique e já saia montando proposta sem configuração chata." },
-    { icon: PenLine, title: "Clique e edite na hora", text: "Mude preços, prazos ou textos clicando direto na proposta, sem abrir telas complicadas." },
-    { icon: ShieldCheck, title: "Alertas pra não trabalhar de graça", text: "A IA avisa quando o cliente pediu revisão infinita ou prazo impossível antes de você enviar." },
-    { icon: Layers, title: "3 opções de pacote", text: "Mostre Básica, Recomendada e Completa pro cliente escolher em vez de pedir desconto." },
-    { icon: Gauge, title: "Seus valores fixos salvos", text: "Cadastre quanto você cobra por cada serviço e a IA usa seus preços reais." },
-    { icon: Download, title: "Botão pro cliente aprovar no celular", text: "Envie o link no WhatsApp e receba a assinatura digital na tela ou o PDF pronto." },
+    {
+      icon: Mic,
+      title: "Áudio do WhatsApp → proposta",
+      text: "Suba o áudio encaminhado do cliente ou grave um resumo falando para estruturar o briefing.",
+    },
+    {
+      icon: PenLine,
+      title: "Edição direta na tela",
+      text: "Clique em preços, prazos ou textos para ajustar rapidamente, com salvamento automático.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Alertas de escopo e pedido vago",
+      text: "Receba avisos privados sobre lacunas no briefing e 3 perguntas prontas antes de passar preço.",
+    },
+    {
+      icon: Layers,
+      title: "Até 3 opções de pacote",
+      text: "Apresente opções comparáveis (Básica, Recomendada e Completa) para o cliente escolher com clareza.",
+    },
+    {
+      icon: Gauge,
+      title: "Seus serviços e preços salvos",
+      text: "Cadastre quanto cobra por cada entrega e peça à IA para usar seus próprios valores.",
+    },
+    {
+      icon: Download,
+      title: "Link com sua marca + PDF",
+      text: "Envie um endereço profissional (usepropoz.com.br/sua-marca/proposta) com recado curto e aceite digital.",
+    },
   ];
   return (
-    <section className="py-24">
+    <section className="border-t bg-muted/20 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <SectionHeading eyebrow="Recursos" title="Tudo o que você precisa para fechar mais contratos" />
-        <div className="mt-14 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-3">
+        <SectionHeading
+          eyebrow="Recursos incluídos"
+          title="Uma forma mais profissional de conduzir cada negociação"
+        />
+        <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f) => (
             <div key={f.title} className="bg-background p-6">
               <f.icon className="size-5 text-brand" />
               <h3 className="mt-4 font-medium">{f.title}</h3>
-              <p className="mt-1.5 text-sm text-muted-foreground">{f.text}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{f.text}</p>
             </div>
           ))}
         </div>
@@ -324,16 +415,20 @@ export function Features() {
 
 export function Pricing() {
   return (
-    <section id="precos" className="scroll-mt-20 border-t bg-muted/30 py-24">
+    <section id="precos" className="scroll-mt-20 border-t bg-muted/30 py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
-          eyebrow="Preços"
-          title="Uma proposta fechada já paga o ano inteiro"
-          description="Comece grátis. Faça upgrade quando a Propoz virar o coração do seu processo comercial."
+          eyebrow="Planos e preços"
+          title="Comece grátis e faça upgrade quando precisar de volume"
+          description="Se você envia propostas com frequência, R$ 39/mês custa menos do que algumas horas gastas ajustando documentos manualmente."
         />
-        <div className="mt-14">
+        <div className="mt-12">
           <PricingCards />
         </div>
+        <p className="mt-6 text-center text-xs text-muted-foreground">
+          Sem fidelidade no plano mensal no cartão. Pagamentos via Pix liberam 30 dias sem renovação
+          automática.
+        </p>
       </div>
     </section>
   );
@@ -342,36 +437,38 @@ export function Pricing() {
 export function Faq() {
   const faqs = [
     {
-      q: "A IA inventa preços e prazos?",
-      a: "Não. Se o brief trouxer valores e prazos, eles são respeitados. Caso contrário, a proposta usa marcadores como “R$ [a definir]” para você completar.",
+      q: "Como funciona o plano gratuito?",
+      a: "Você pode gerar até 3 propostas por mês sem precisar de cartão de crédito. O limite renova automaticamente todo dia 1º e os PDFs/links do plano Free exibem uma marca d'água discreta da Propoz.",
     },
     {
-      q: "Posso editar a proposta antes de baixar?",
-      a: "Sim. Toda proposta gerada abre em um editor com prévia em tempo real. O PDF é gerado a partir da versão editada.",
+      q: "A IA inventa preços ou prazos?",
+      a: "Ela prioriza os valores que você cadastrou em Meus Serviços e o que aparece na mensagem do cliente. Você pode revisar e editar qualquer valor, prazo ou texto antes de enviar.",
     },
     {
-      q: "Como funciona o limite do plano Free?",
-      a: "Você pode gerar 3 propostas por mês, renovadas automaticamente todo dia 1º. Os PDFs do plano Free têm uma marca d'água discreta.",
+      q: "As mensagens dos meus clientes ficam seguras?",
+      a: "Sim. As mensagens são armazenadas na sua conta e processadas pela IA apenas para criar, transcrever ou refinar sua proposta. Nunca vendemos esses dados nem enviamos o conteúdo das propostas para plataformas de anúncios.",
     },
     {
-      q: "Posso cancelar o Pro quando quiser?",
-      a: "Sim. A assinatura é mensal, sem fidelidade. Você cancela em um clique pelo portal de pagamentos.",
+      q: "Quais formas de pagamento estão disponíveis no Pro?",
+      a: "Pix (pagamento avulso que libera 30 dias sem renovação automática) e cartão de crédito (assinatura mensal de R$ 39/mês), processados via Stripe em reais (R$).",
     },
     {
-      q: "Quais formas de pagamento são aceitas?",
-      a: "Pix (acesso de 30 dias ao Pro) e cartão de crédito (assinatura mensal) via Stripe, em reais (R$).",
+      q: "Posso cancelar quando quiser?",
+      a: "Sim. Na assinatura mensal no cartão, basta acessar Plano no painel e clicar em Gerenciar assinatura no Stripe para cancelar em poucos cliques, sem multa ou fidelidade. Suas propostas criadas continuam salvas.",
     },
   ];
   return (
-    <section id="faq" className="scroll-mt-20 py-24">
+    <section id="faq" className="scroll-mt-20 py-20 sm:py-24">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        <SectionHeading eyebrow="FAQ" title="Perguntas frequentes" />
-        <div className="mt-12 divide-y rounded-2xl border">
+        <SectionHeading eyebrow="Dúvidas frequentes" title="Tudo claro antes de começar" />
+        <div className="mt-10 divide-y rounded-2xl border bg-background">
           {faqs.map((f) => (
             <details key={f.q} className="group p-5 [&_summary::-webkit-details-marker]:hidden">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
                 {f.q}
-                <span className="text-muted-foreground transition-transform group-open:rotate-45">+</span>
+                <span className="text-muted-foreground transition-transform group-open:rotate-45">
+                  +
+                </span>
               </summary>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
             </details>
@@ -384,21 +481,34 @@ export function Faq() {
 
 export function FinalCta() {
   return (
-    <section className="px-4 pb-24 sm:px-6">
-      <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-primary px-6 py-16 text-center text-primary-foreground sm:px-16">
-        <div className="pointer-events-none absolute -top-24 left-1/2 h-64 w-[600px] -translate-x-1/2 rounded-full bg-brand/40 blur-[100px]" />
-        <FileSignature className="relative mx-auto size-10 text-white/80" />
-        <h2 className="relative mt-6 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-          Sua próxima proposta pode estar pronta antes do café esfriar.
+    <section className="px-4 pb-20 sm:px-6 sm:pb-24">
+      <div className="mx-auto max-w-5xl rounded-3xl bg-primary px-6 py-14 text-center text-primary-foreground sm:px-14">
+        <FileSignature className="mx-auto size-9 text-white/85" />
+        <h2 className="mt-5 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+          Teste agora com uma mensagem real do seu WhatsApp.
         </h2>
-        <p className="relative mx-auto mt-4 max-w-xl text-primary-foreground/70">
-          Crie sua conta grátis e gere 3 propostas profissionais hoje mesmo.
+        <p className="mx-auto mt-3 max-w-xl text-sm text-primary-foreground/75 sm:text-base">
+          3 propostas grátis por mês, cadastro rápido com Google e sem cartão de crédito.
         </p>
-        <Button asChild size="lg" className="relative mt-8 bg-white text-primary hover:bg-white/90">
-          <Link href="/cadastro">
-            Começar grátis agora <ArrowRight />
-          </Link>
-        </Button>
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <Button
+            asChild
+            size="lg"
+            className="h-12 w-full bg-white text-primary hover:bg-white/90 sm:w-auto"
+          >
+            <Link href="/cadastro">
+              Criar minha proposta grátis <ArrowRight />
+            </Link>
+          </Button>
+          <Button
+            asChild
+            size="lg"
+            variant="outline"
+            className="h-12 w-full border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white sm:w-auto"
+          >
+            <Link href="/demo">Ver uma proposta funcionando</Link>
+          </Button>
+        </div>
       </div>
     </section>
   );
@@ -406,17 +516,67 @@ export function FinalCta() {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-10 text-sm text-muted-foreground sm:flex-row sm:px-6">
-        <Logo />
-        <p>© {new Date().getFullYear()} Propoz · usepropoz.com.br</p>
-        <div className="flex gap-5">
-          <a href="#precos" className="hover:text-foreground">
-            Preços
-          </a>
-          <Link href="/login" className="hover:text-foreground">
-            Entrar
-          </Link>
+    <footer className="border-t bg-background">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm text-muted-foreground sm:grid-cols-3 sm:px-6">
+        <div className="space-y-3">
+          <Logo />
+          <p className="max-w-xs text-xs leading-relaxed">
+            Propostas comerciais profissionais a partir de mensagens do WhatsApp, com link
+            interativo, aviso de visualização e aprovação pelo celular.
+          </p>
+          <p className="text-xs">© {new Date().getFullYear()} Propoz · usepropoz.com.br</p>
+        </div>
+
+        <div className="space-y-2.5 text-xs">
+          <p className="font-semibold text-foreground">Produto</p>
+          <ul className="space-y-2">
+            <li>
+              <Link href="/demo" className="hover:text-foreground">
+                Ver proposta funcionando
+              </Link>
+            </li>
+            <li>
+              <a href="/#precos" className="hover:text-foreground">
+                Planos e preços
+              </a>
+            </li>
+            <li>
+              <Link href="/sobre" className="hover:text-foreground">
+                Sobre a Propoz
+              </Link>
+            </li>
+            <li>
+              <Link href="/suporte" className="hover:text-foreground">
+                Suporte
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div className="space-y-2.5 text-xs">
+          <p className="font-semibold text-foreground">Conta & Transparência</p>
+          <ul className="space-y-2">
+            <li>
+              <Link href="/cadastro" className="hover:text-foreground">
+                Criar conta grátis
+              </Link>
+            </li>
+            <li>
+              <Link href="/login" className="hover:text-foreground">
+                Entrar
+              </Link>
+            </li>
+            <li>
+              <Link href="/termos" className="hover:text-foreground">
+                Termos de Uso
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacidade" className="hover:text-foreground">
+                Política de Privacidade
+              </Link>
+            </li>
+          </ul>
         </div>
       </div>
     </footer>
