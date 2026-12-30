@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { readConsentFromCookieHeader } from "@/lib/consent-server";
 import { connectDB } from "@/lib/db";
 import { sendMetaCapiEvent } from "@/lib/meta-capi";
 import { registerSchema } from "@/lib/validations";
@@ -26,6 +27,7 @@ export async function POST(req: Request) {
       );
     }
 
+    const cookieConsent = readConsentFromCookieHeader(req.headers.get("cookie"));
     const passwordHash = await bcrypt.hash(password, 12);
     const created = await User.create({
       name,
@@ -46,21 +48,25 @@ export async function POST(req: Request) {
         utmTerm: typeof acq.utmTerm === "string" ? acq.utmTerm.slice(0, 150) : "",
         landingPath: typeof acq.landingPath === "string" ? acq.landingPath.slice(0, 160) : "",
       },
+      marketingConsent: cookieConsent ?? "",
+      ...(cookieConsent ? { marketingConsentUpdatedAt: new Date() } : {}),
     });
 
-    const forwarded = req.headers.get("x-forwarded-for") || "";
-    const clientIp = forwarded.split(",")[0]?.trim() || req.headers.get("x-real-ip") || undefined;
-    const userAgent = req.headers.get("user-agent") || undefined;
+    if (cookieConsent === "accepted") {
+      const forwarded = req.headers.get("x-forwarded-for") || "";
+      const clientIp = forwarded.split(",")[0]?.trim() || req.headers.get("x-real-ip") || undefined;
+      const userAgent = req.headers.get("user-agent") || undefined;
 
-    sendMetaCapiEvent({
-      eventName: "CompleteRegistration",
-      eventId: metaEventId || `reg_${created._id.toString()}`,
-      email,
-      userId: created._id.toString(),
-      clientIp,
-      userAgent,
-      customData: { content_name: "credentials" },
-    }).catch(() => {});
+      sendMetaCapiEvent({
+        eventName: "CompleteRegistration",
+        eventId: metaEventId || `reg_${created._id.toString()}`,
+        email,
+        userId: created._id.toString(),
+        clientIp,
+        userAgent,
+        customData: { content_name: "credentials" },
+      }).catch(() => {});
+    }
 
     return NextResponse.json({ ok: true, userId: created._id.toString() }, { status: 201 });
   } catch (err) {

@@ -199,13 +199,18 @@ export function SignatureModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-      <div className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border bg-white p-6 shadow-2xl">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="signature-modal-title"
+        className="relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border bg-white p-6 shadow-2xl"
+      >
         <div className="flex items-start justify-between gap-3 border-b pb-4">
           <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700">
               <ShieldCheck className="size-4" /> Assinatura digital com registro de auditoria
             </span>
-            <h3 className="mt-1 text-lg font-semibold text-slate-900">
+            <h3 id="signature-modal-title" className="mt-1 text-lg font-semibold text-slate-900">
               Formalizar aprovação da proposta
             </h3>
             <p className="text-xs text-slate-500">

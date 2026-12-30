@@ -20,6 +20,8 @@ export type MetaCapiInput = {
     currency?: string;
     content_name?: string;
     payment_method?: string;
+    purchase_type?: string;
+    is_new_acquisition?: string;
   };
 };
 
@@ -57,6 +59,12 @@ export async function sendMetaCapiEvent(
   }
   if (input.customData?.payment_method) {
     cleanCustomData.payment_method = input.customData.payment_method.slice(0, 32);
+  }
+  if (input.customData?.purchase_type) {
+    cleanCustomData.purchase_type = input.customData.purchase_type.slice(0, 40);
+  }
+  if (input.customData?.is_new_acquisition) {
+    cleanCustomData.is_new_acquisition = input.customData.is_new_acquisition.slice(0, 10);
   }
 
   const body: Record<string, unknown> = {

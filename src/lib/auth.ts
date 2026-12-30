@@ -3,8 +3,10 @@ import { getServerSession } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import bcrypt from "bcryptjs";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SESSION_COOKIE_NAME, USE_SECURE_COOKIES } from "@/lib/auth-cookie";
+import { CONSENT_COOKIE_NAME } from "@/lib/consent-server";
 import { connectDB } from "@/lib/db";
 import { sendMetaCapiEvent } from "@/lib/meta-capi";
 import { User } from "@/models/User";
@@ -109,6 +111,13 @@ export const authOptions: NextAuthOptions = {
             if (!existing.passwordHash) set.provider = "google";
             await User.updateOne({ _id: existing._id }, { $set: set });
           } else {
+            let consentVal: "accepted" | "essential" | "" = "";
+            try {
+              const store = await cookies();
+              const raw = store.get(CONSENT_COOKIE_NAME)?.value;
+              if (raw === "accepted" || raw === "essential") consentVal = raw;
+            } catch {}
+
             const created = await User.create({
               email,
               name: googleName,
@@ -118,19 +127,23 @@ export const authOptions: NextAuthOptions = {
               onboarded: true,
               plan: "free",
               usage: { period: "", count: 0 },
+              marketingConsent: consentVal,
+              ...(consentVal ? { marketingConsentUpdatedAt: new Date() } : {}),
               company: {
                 name: googleName,
                 email,
                 responsible: googleName,
               },
             });
-            sendMetaCapiEvent({
-              eventName: "CompleteRegistration",
-              eventId: `google_reg_${created._id.toString()}`,
-              email,
-              userId: created._id.toString(),
-              customData: { content_name: "google" },
-            }).catch(() => {});
+            if (consentVal === "accepted") {
+              sendMetaCapiEvent({
+                eventName: "CompleteRegistration",
+                eventId: `google_reg_${created._id.toString()}`,
+                email,
+                userId: created._id.toString(),
+                customData: { content_name: "google" },
+              }).catch(() => {});
+            }
           }
         } catch (err) {
           console.error("[auth] erro ao sincronizar login Google:", err);

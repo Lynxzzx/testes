@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { auth } from "@/lib/auth";
+import { hasServerMarketingConsent } from "@/lib/consent-server";
 import { connectDB } from "@/lib/db";
 import { sendMetaCapiEvent } from "@/lib/meta-capi";
 import { getStripe } from "@/lib/stripe";
@@ -167,7 +168,13 @@ export async function POST(req: Request) {
     const successUrl = `${baseUrl}/dashboard/plano?status=sucesso&session_id={CHECKOUT_SESSION_ID}`;
     const cancelUrl = `${baseUrl}/dashboard/plano?status=cancelado`;
 
-    if (metaEventId) {
+    const marketingAllowed = hasServerMarketingConsent({
+      cookieHeader: req.headers.get("cookie"),
+      persistedConsent: (user as { marketingConsent?: string }).marketingConsent,
+    });
+    const consentTag = marketingAllowed ? "accepted" : "essential";
+
+    if (metaEventId && marketingAllowed) {
       const forwarded = req.headers.get("x-forwarded-for") || "";
       sendMetaCapiEvent({
         eventName: "InitiateCheckout",
@@ -201,7 +208,11 @@ export async function POST(req: Request) {
           locale: "pt-BR",
           allow_promotion_codes: true,
           billing_address_collection: "auto",
-          metadata: { userId: user._id.toString(), planType: "pix_30d" },
+          metadata: {
+            userId: user._id.toString(),
+            planType: "pix_30d",
+            marketingConsent: consentTag,
+          },
           success_url: successUrl,
           cancel_url: cancelUrl,
         });
@@ -228,8 +239,10 @@ export async function POST(req: Request) {
       locale: "pt-BR",
       allow_promotion_codes: true,
       billing_address_collection: "auto",
-      subscription_data: { metadata: { userId: user._id.toString() } },
-      metadata: { userId: user._id.toString() },
+      subscription_data: {
+        metadata: { userId: user._id.toString(), marketingConsent: consentTag },
+      },
+      metadata: { userId: user._id.toString(), marketingConsent: consentTag },
       success_url: successUrl,
       cancel_url: cancelUrl,
     });

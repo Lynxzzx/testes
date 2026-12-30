@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
+import { hasServerMarketingConsent } from "@/lib/consent-server";
+import { connectDB } from "@/lib/db";
 import { sendMetaCapiEvent } from "@/lib/meta-capi";
+import { User } from "@/models/User";
 
 export const runtime = "nodejs";
 
+// Purchase e SubscriptionRenewal SÓ podem ser disparados pelo servidor após verificação Stripe.
 const trackingSchema = z.object({
   eventName: z.enum([
     "PageView",
@@ -12,7 +16,6 @@ const trackingSchema = z.object({
     "FirstProposalCreated",
     "ProposalShared",
     "InitiateCheckout",
-    "Purchase",
   ]),
   eventId: z.string().trim().min(3).max(120),
   sourceUrl: z.string().trim().max(500).optional(),
@@ -32,10 +35,29 @@ const trackingSchema = z.object({
 export async function POST(req: Request) {
   const parsed = trackingSchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
-    return NextResponse.json({ ok: false, error: "Payload inválido" }, { status: 400 });
+    return NextResponse.json(
+      { ok: false, error: "Evento inválido ou não permitido pelo navegador." },
+      { status: 400 }
+    );
   }
 
   const session = await auth().catch(() => null);
+  let persistedConsent = "";
+  if (session?.user?.id) {
+    await connectDB();
+    const dbUser = await User.findById(session.user.id).select("marketingConsent").lean();
+    persistedConsent = (dbUser as { marketingConsent?: string } | null)?.marketingConsent ?? "";
+  }
+
+  const allowed = hasServerMarketingConsent({
+    cookieHeader: req.headers.get("cookie"),
+    persistedConsent,
+  });
+
+  if (!allowed) {
+    return NextResponse.json({ ok: true, sent: false, reason: "no_consent" });
+  }
+
   const forwarded = req.headers.get("x-forwarded-for") || "";
   const clientIp = forwarded.split(",")[0]?.trim() || req.headers.get("x-real-ip") || undefined;
   const userAgent = req.headers.get("user-agent") || undefined;

@@ -66,6 +66,12 @@ const UserSchema = new Schema(
       utmTerm: { type: String, default: "" },
       landingPath: { type: String, default: "" },
     },
+    marketingConsent: {
+      type: String,
+      enum: ["accepted", "essential", ""],
+      default: "",
+    },
+    marketingConsentUpdatedAt: { type: Date },
   },
   { timestamps: true }
 );

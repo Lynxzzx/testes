@@ -119,6 +119,8 @@ export function PublicProposalView({
               <Button
                 variant="outline"
                 size="sm"
+                aria-label="Baixar PDF"
+                title="Baixar PDF"
                 className="min-h-10 sm:min-h-9"
                 onClick={() =>
                   toast.info(
@@ -131,7 +133,11 @@ export function PublicProposalView({
               </Button>
             ) : (
               <Button variant="outline" size="sm" className="min-h-10 sm:min-h-9" asChild>
-                <a href={`/api/public/proposals/${proposal.id}/pdf`}>
+                <a
+                  href={`/api/public/proposals/${proposal.id}/pdf`}
+                  aria-label="Baixar PDF"
+                  title="Baixar PDF"
+                >
                   <Download className="size-4" />
                   <span className="hidden sm:inline">Baixar PDF</span>
                 </a>

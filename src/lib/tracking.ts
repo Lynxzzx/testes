@@ -16,9 +16,11 @@ export type AllowedMetaEvent =
   | "FirstProposalCreated"
   | "ProposalShared"
   | "InitiateCheckout"
-  | "Purchase";
+  | "Purchase"
+  | "SubscriptionRenewal";
 
 const CONSENT_KEY = "propoz_cookie_consent";
+const CONSENT_COOKIE_NAME = "propoz_consent";
 const ACQUISITION_KEY = "propoz_acquisition";
 
 export function getCookieConsent(): CookieConsentValue {
@@ -26,6 +28,8 @@ export function getCookieConsent(): CookieConsentValue {
   try {
     const val = window.localStorage.getItem(CONSENT_KEY);
     if (val === "accepted" || val === "essential") return val;
+    const cookieVal = readCookie(CONSENT_COOKIE_NAME);
+    if (cookieVal === "accepted" || cookieVal === "essential") return cookieVal;
     return null;
   } catch {
     return null;
@@ -36,6 +40,13 @@ export function setCookieConsent(value: "accepted" | "essential") {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(CONSENT_KEY, value);
+    document.cookie = `${CONSENT_COOKIE_NAME}=${value}; path=/; max-age=15552000; SameSite=Lax`;
+    void fetch("/api/tracking/consent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ consent: value }),
+      keepalive: true,
+    }).catch(() => {});
     window.dispatchEvent(new CustomEvent("propoz:consent-changed", { detail: value }));
     if (value === "accepted") {
       syncFbcCookieFromAcquisition();
@@ -128,6 +139,8 @@ export function trackMetaEvent(opts: {
     currency?: string;
     content_name?: string;
     payment_method?: string;
+    purchase_type?: string;
+    is_new_acquisition?: string;
   };
   sendCapi?: boolean;
 }) {

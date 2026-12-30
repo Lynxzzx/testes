@@ -7,12 +7,27 @@ import { PricingCards } from "@/components/pricing-cards";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/current-user";
+import {
+  classifyCheckoutPurchase,
+  validatePaidCheckoutSession,
+  type PurchaseType,
+} from "@/lib/purchase-tracking";
 import { ACTIVE_STATUSES, getPeriodEnd, getStripe } from "@/lib/stripe";
 import { getUsage } from "@/lib/usage";
 import { formatDate } from "@/lib/utils";
+import { ConversionEvent } from "@/models/ConversionEvent";
 import { User } from "@/models/User";
 
 export const metadata: Metadata = { title: "Plano e cobrança" };
+
+type VerifiedPurchaseInfo = {
+  sessionId: string;
+  value: number;
+  currency: string;
+  purchaseType: PurchaseType;
+  isNewAcquisition: boolean;
+  shouldTrackPixel: boolean;
+};
 
 export default async function PlanPage({
   searchParams,
@@ -21,19 +36,19 @@ export default async function PlanPage({
 }) {
   const { status, session_id } = await searchParams;
   let user = await getCurrentUser();
+  let verifiedPurchase: VerifiedPurchaseInfo | null = null;
+  let sessionInvalidOrForeign = false;
 
-  // Sincronização imediata ao retornar do checkout (Pix avulso ou Assinatura no Cartão)
-  if (status === "sucesso" && user.plan !== "pro" && process.env.STRIPE_SECRET_KEY) {
+  // Validação server-side rigorosa da sessão Stripe (evita spoofing via URL e compras duplicadas)
+  if (status === "sucesso" && session_id && process.env.STRIPE_SECRET_KEY) {
     try {
       const stripe = getStripe();
-      if (session_id) {
-        const checkoutSession = await stripe.checkout.sessions.retrieve(session_id);
-        const ownerId =
-          checkoutSession.metadata?.userId || checkoutSession.client_reference_id;
-        if (
-          ownerId === user._id.toString() &&
-          checkoutSession.payment_status === "paid"
-        ) {
+      const checkoutSession = await stripe.checkout.sessions.retrieve(session_id);
+      const validated = validatePaidCheckoutSession(checkoutSession, user._id.toString());
+
+      if (validated.valid) {
+        // Sincroniza o plano Pro caso o webhook ainda não tenha chegado
+        if (user.plan !== "pro") {
           const periodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
           await User.updateOne(
             { _id: user._id },
@@ -47,59 +62,117 @@ export default async function PlanPage({
           );
           user = { ...user, plan: "pro", currentPeriodEnd: periodEnd };
         }
-      }
 
-      if (user.plan !== "pro" && user.stripeCustomerId) {
-        const subs = await stripe.subscriptions.list({
-          customer: user.stripeCustomerId,
-          status: "all",
-          limit: 1,
-        });
-        const sub = subs.data[0];
-        if (sub && ACTIVE_STATUSES.includes(sub.status)) {
-          const periodEnd = getPeriodEnd(sub);
-          await User.updateOne(
-            { _id: user._id },
-            {
-              $set: {
-                plan: "pro",
-                stripeSubscriptionId: sub.id,
-                subscriptionStatus: sub.status,
-                currentPeriodEnd: periodEnd,
-              },
-            }
-          );
-          user = { ...user, plan: "pro", currentPeriodEnd: periodEnd };
+        // Busca ou cria o ConversionEvent (idempotente com o webhook usando o mesmo eventKey)
+        let conv = await ConversionEvent.findOne({ eventKey: validated.eventKey }).lean();
+        if (!conv) {
+          const priorCount = await ConversionEvent.countDocuments({
+            user: user._id,
+            eventKey: { $ne: validated.eventKey },
+          });
+          const classified = classifyCheckoutPurchase(validated.mode, priorCount > 0);
+          try {
+            const created = await ConversionEvent.create({
+              eventKey: validated.eventKey,
+              user: user._id,
+              eventName: classified.eventName,
+              purchaseType: classified.purchaseType,
+              isNewAcquisition: classified.isNewAcquisition,
+              stripeSessionId: session_id,
+              amount: validated.amount,
+              currency: validated.currency,
+              capiSent: false,
+            });
+            conv = created.toObject();
+          } catch {
+            conv = await ConversionEvent.findOne({ eventKey: validated.eventKey }).lean();
+          }
         }
+
+        const shouldTrackPixel = Boolean(conv && !conv.pixelTrackedAt);
+        if (shouldTrackPixel && conv) {
+          await ConversionEvent.updateOne(
+            { _id: conv._id, pixelTrackedAt: { $exists: false } },
+            { $set: { pixelTrackedAt: new Date() } }
+          ).catch(() => {});
+        }
+
+        verifiedPurchase = {
+          sessionId: session_id,
+          value: validated.amount,
+          currency: validated.currency,
+          purchaseType: (conv?.purchaseType as PurchaseType) ?? "first_subscription",
+          isNewAcquisition: Boolean(conv?.isNewAcquisition ?? true),
+          shouldTrackPixel,
+        };
+      } else {
+        sessionInvalidOrForeign = true;
       }
     } catch (err) {
-      console.warn("[plano] falha ao sincronizar pagamento no retorno:", err);
+      console.warn("[plano] falha ao validar session_id no Stripe:", err);
+      sessionInvalidOrForeign = true;
+    }
+  } else if (status === "sucesso" && user.plan !== "pro" && user.stripeCustomerId && process.env.STRIPE_SECRET_KEY) {
+    // Fallback de sincronização do plano (sem disparar Purchase sem session_id verificado)
+    try {
+      const stripe = getStripe();
+      const subs = await stripe.subscriptions.list({
+        customer: user.stripeCustomerId,
+        status: "all",
+        limit: 1,
+      });
+      const sub = subs.data[0];
+      if (sub && ACTIVE_STATUSES.includes(sub.status)) {
+        const periodEnd = getPeriodEnd(sub);
+        await User.updateOne(
+          { _id: user._id },
+          {
+            $set: {
+              plan: "pro",
+              stripeSubscriptionId: sub.id,
+              subscriptionStatus: sub.status,
+              currentPeriodEnd: periodEnd,
+            },
+          }
+        );
+        user = { ...user, plan: "pro", currentPeriodEnd: periodEnd };
+      }
+    } catch (err) {
+      console.warn("[plano] falha ao sincronizar assinatura no retorno:", err);
     }
   }
 
   const usage = getUsage(user);
   const isPro = usage.plan === "pro";
-  const paymentConfirmed = status === "sucesso" && isPro && Boolean(session_id);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
-      {paymentConfirmed && session_id && <PurchaseTracker sessionId={session_id} />}
+      {verifiedPurchase?.shouldTrackPixel && (
+        <PurchaseTracker
+          sessionId={verifiedPurchase.sessionId}
+          value={verifiedPurchase.value}
+          currency={verifiedPurchase.currency}
+          purchaseType={verifiedPurchase.purchaseType}
+          isNewAcquisition={verifiedPurchase.isNewAcquisition}
+        />
+      )}
       <PageHeader
         title="Plano e cobrança"
         description="Gerencie sua assinatura e acompanhe o consumo mensal de propostas."
       />
 
-      {status === "sucesso" && isPro && (
+      {status === "sucesso" && verifiedPurchase && (
         <div className="mt-6 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-800">
           <CheckCircle2 className="size-4 shrink-0" />
           Pagamento confirmado! Seu plano Pro já está ativo.
         </div>
       )}
-      {status === "sucesso" && !isPro && (
+      {status === "sucesso" && !verifiedPurchase && (
         <div className="mt-6 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900">
           <Info className="size-4 shrink-0" />
-          Estamos aguardando a confirmação do pagamento pelo Stripe. Assim que aprovado, o Plano Pro
-          ativa automaticamente.
+          {sessionInvalidOrForeign
+            ? "Não foi possível confirmar esse pagamento para a sua conta. Caso tenha concluído o pagamento, aguarde alguns instantes ou fale com o suporte."
+            : "Estamos aguardando a confirmação do pagamento pelo Stripe. Assim que aprovado, o Plano Pro ativa automaticamente."}
         </div>
       )}
       {status === "cancelado" && (

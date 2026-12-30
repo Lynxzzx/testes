@@ -7,6 +7,7 @@ import {
   computeFastCloseDeadline,
   extractRiskRadarFromOutput,
 } from "@/lib/ai/prompts";
+import { hasServerMarketingConsent } from "@/lib/consent-server";
 import { consumeCredit, refundCredit } from "@/lib/usage";
 import { sendMetaCapiEvent } from "@/lib/meta-capi";
 import { extractProposalTotalBrl } from "@/lib/proposal-charts";
@@ -226,7 +227,13 @@ export async function POST(req: Request) {
           description: `${finalTitle}${trimmedClientName ? ` · Cliente: ${trimmedClientName}` : ""}`,
         }).catch(() => {});
 
-        if (isFirstProposal) {
+        if (
+          isFirstProposal &&
+          hasServerMarketingConsent({
+            cookieHeader: req.headers.get("cookie"),
+            persistedConsent: (user as { marketingConsent?: string }).marketingConsent,
+          })
+        ) {
           sendMetaCapiEvent({
             eventName: "FirstProposalCreated",
             eventId: `first_prop_${proposal._id.toString()}`,
