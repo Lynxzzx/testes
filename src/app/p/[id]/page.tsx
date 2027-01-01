@@ -14,15 +14,17 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  if (!isValidObjectId(id)) return { title: "Proposta Comercial" };
+  const noindex = { index: false, follow: false };
+  if (!isValidObjectId(id)) return { title: "Proposta Comercial", robots: noindex };
 
   await connectDB();
   const proposal = await Proposal.findById(id).select("title company").lean();
-  if (!proposal) return { title: "Proposta Comercial" };
+  if (!proposal) return { title: "Proposta Comercial", robots: noindex };
 
   return {
     title: `${proposal.title}${proposal.company?.name ? ` · ${proposal.company.name}` : ""}`,
     description: "Visualize a proposta comercial completa e aprove online.",
+    robots: noindex,
   };
 }
 

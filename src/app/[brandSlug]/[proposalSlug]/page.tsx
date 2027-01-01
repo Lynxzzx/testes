@@ -32,14 +32,16 @@ export async function generateMetadata({
   params: Promise<{ brandSlug: string; proposalSlug: string }>;
 }): Promise<Metadata> {
   const { brandSlug, proposalSlug } = await params;
+  const noindex = { index: false, follow: false };
   const found = await findBySlugs(brandSlug, proposalSlug);
-  if (!found) return { title: "Proposta Comercial" };
+  if (!found) return { title: "Proposta Comercial", robots: noindex };
 
   const { proposal, owner } = found;
   const brandName = proposal.company?.name || owner.company?.name || owner.name || "";
   return {
     title: `${proposal.title}${brandName ? ` · ${brandName}` : ""}`,
     description: "Visualize a proposta comercial completa e aprove online.",
+    robots: noindex,
   };
 }
 
