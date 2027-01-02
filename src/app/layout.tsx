@@ -1,39 +1,45 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { getCanonicalSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 function safeMetadataBase(): URL {
-  const raw =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000");
   try {
-    return new URL(raw.startsWith("http") ? raw : `https://${raw}`);
+    return new URL(getCanonicalSiteUrl());
   } catch {
-    return new URL("http://localhost:3000");
+    return new URL("https://www.usepropoz.com.br");
   }
 }
 
 export const metadata: Metadata = {
   metadataBase: safeMetadataBase(),
+  alternates: { canonical: "/" },
   title: {
     default: "Propoz — Propostas comerciais e CRM inteligente com IA",
     template: "%s · Propoz",
   },
   description:
-    "Transforme briefings em propostas comerciais persuasivas em PDF e no link interativo, com assinatura digital e CRM de vendas integrado. usepropoz.com.br",
+    "Transforme mensagens do WhatsApp em propostas comerciais profissionais em PDF e link interativo, com aviso de abertura e aprovação pelo celular. usepropoz.com.br",
   openGraph: {
     title: "Propoz • usepropoz.com.br",
-    description: "Do briefing ao fechamento comercial em minutos.",
+    description:
+      "Cole a mensagem do cliente, gere uma proposta personalizada, envie o link e saiba quando ele abriu ou aprovou.",
     locale: "pt_BR",
     type: "website",
+    url: "/",
   },
 };
 
-export const viewport: Viewport = { themeColor: "#ffffff" };
+export const viewport: Viewport = {
+  themeColor: "#4f46e5",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
