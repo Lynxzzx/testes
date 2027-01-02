@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
 import { auth } from "@/lib/auth";
-import { streamChatWithFallback } from "@/lib/ai/openrouter";
+import { generateTextWithFallback } from "@/lib/ai/openrouter";
 import { resolveCrmStage } from "@/lib/crm";
 import { connectDB } from "@/lib/db";
 import { extractProposalTotalBrl, formatBrl } from "@/lib/proposal-charts";
@@ -116,14 +116,13 @@ REGRAS:
 Escreva agora a mensagem ideal de follow-up para o WhatsApp:`;
 
   try {
-    const { stream } = await streamChatWithFallback([
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ]);
-    let out = "";
-    for await (const chunk of stream) {
-      out += chunk;
-    }
+    const { text: out } = await generateTextWithFallback(
+      [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+      { task: "crm_followup", maxTokens: 500, timeoutMs: 25_000 }
+    );
     const clean = out.trim().replace(/^["']|["']$/g, "");
     return NextResponse.json({ message: clean.length > 40 ? clean : fallbackMessage });
   } catch {

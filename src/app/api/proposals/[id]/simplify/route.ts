@@ -3,7 +3,7 @@ import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
-import { streamChatWithFallback } from "@/lib/ai/openrouter";
+import { generateTextWithFallback, sanitizeUntrustedClientInput } from "@/lib/ai/openrouter";
 import { sanitizeProposalMarkdown } from "@/lib/ai/prompts";
 import { Proposal } from "@/models/Proposal";
 
@@ -59,13 +59,14 @@ REGRAS INEGOCIÁVEIS:
 4. É PROIBIDO usar sintaxe LaTeX ($...$, \\$, etc.).`;
 
   try {
-    const { stream } = await streamChatWithFallback([
-      { role: "system", content: systemPrompt },
-      { role: "user", content: parsed.data.content },
-    ]);
-
-    let result = "";
-    for await (const chunk of stream) result += chunk;
+    const safeContent = sanitizeUntrustedClientInput(parsed.data.content, 100_000);
+    const { text: result } = await generateTextWithFallback(
+      [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: `<proposta>\n${safeContent}\n</proposta>` },
+      ],
+      { task: "simplify_jargon", timeoutMs: 55_000 }
+    );
 
     const cleaned = sanitizeProposalMarkdown(result);
     if (!cleaned || cleaned.length < 40) {
