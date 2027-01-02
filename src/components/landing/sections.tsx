@@ -19,7 +19,7 @@ import {
 import { Logo } from "@/components/logo";
 import { PricingCards } from "@/components/pricing-cards";
 import { Button } from "@/components/ui/button";
-import { VERIFIED_TESTIMONIALS } from "@/lib/testimonials";
+import { VERIFIED_TESTIMONIALS, PUBLIC_SUPPORT } from "@/lib/testimonials";
 
 function SectionHeading({
   eyebrow,
@@ -515,9 +515,14 @@ export function FinalCta() {
 }
 
 export function SiteFooter() {
+  const cleanWhats = PUBLIC_SUPPORT.whatsapp.replace(/\D/g, "");
+  const whatsHref = cleanWhats
+    ? `https://wa.me/${cleanWhats}?text=${encodeURIComponent("Olá! Tenho uma dúvida sobre a Propoz.")}`
+    : null;
+
   return (
-    <footer className="border-t bg-background">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm text-muted-foreground sm:grid-cols-3 sm:px-6">
+    <footer className="border-t bg-background pb-20 sm:pb-0">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 text-sm text-muted-foreground sm:grid-cols-2 lg:grid-cols-4 sm:px-6">
         <div className="space-y-3">
           <Logo />
           <p className="max-w-xs text-xs leading-relaxed">
@@ -536,10 +541,62 @@ export function SiteFooter() {
               </Link>
             </li>
             <li>
-              <a href="/#precos" className="hover:text-foreground">
-                Planos e preços
-              </a>
+              <Link href="/#experimente" className="hover:text-foreground">
+                Experimente a Propoz
+              </Link>
             </li>
+            <li>
+              <Link href="/#precos" className="hover:text-foreground">
+                Planos e preços
+              </Link>
+            </li>
+            <li>
+              <Link href="/originals" className="hover:text-foreground">
+                Propoz Originals
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div className="space-y-2.5 text-xs">
+          <p className="font-semibold text-foreground">Para quem é</p>
+          <ul className="space-y-2">
+            <li>
+              <Link href="/para/freelancers" className="hover:text-foreground">
+                Freelancers
+              </Link>
+            </li>
+            <li>
+              <Link href="/para/designers" className="hover:text-foreground">
+                Designers
+              </Link>
+            </li>
+            <li>
+              <Link href="/para/social-media" className="hover:text-foreground">
+                Social Media
+              </Link>
+            </li>
+            <li>
+              <Link href="/para/agencias-digitais" className="hover:text-foreground">
+                Agências digitais
+              </Link>
+            </li>
+            <li>
+              <Link href="/para/desenvolvedores-web" className="hover:text-foreground">
+                Desenvolvedores web
+              </Link>
+            </li>
+            <li>
+              <Link href="/para/gestores-de-trafego" className="hover:text-foreground">
+                Gestores de tráfego
+              </Link>
+            </li>
+          </ul>
+        </div>
+
+        <div className="space-y-2.5 text-xs">
+          <p className="font-semibold text-foreground">Suporte & Transparência</p>
+          <ul className="space-y-2">
             <li>
               <Link href="/sobre" className="hover:text-foreground">
                 Sobre a Propoz
@@ -547,25 +604,28 @@ export function SiteFooter() {
             </li>
             <li>
               <Link href="/suporte" className="hover:text-foreground">
-                Suporte
+                Central de suporte
               </Link>
             </li>
-          </ul>
-        </div>
-
-        <div className="space-y-2.5 text-xs">
-          <p className="font-semibold text-foreground">Conta & Transparência</p>
-          <ul className="space-y-2">
-            <li>
-              <Link href="/cadastro" className="hover:text-foreground">
-                Criar conta grátis
-              </Link>
-            </li>
-            <li>
-              <Link href="/login" className="hover:text-foreground">
-                Entrar
-              </Link>
-            </li>
+            {whatsHref && (
+              <li>
+                <a
+                  href={whatsHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-emerald-700 hover:underline"
+                >
+                  WhatsApp oficial
+                </a>
+              </li>
+            )}
+            {PUBLIC_SUPPORT.email && (
+              <li>
+                <a href={`mailto:${PUBLIC_SUPPORT.email}`} className="hover:text-foreground">
+                  {PUBLIC_SUPPORT.email}
+                </a>
+              </li>
+            )}
             <li>
               <Link href="/termos" className="hover:text-foreground">
                 Termos de Uso

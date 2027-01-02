@@ -12,6 +12,8 @@ export const runtime = "nodejs";
 const trackingSchema = z.object({
   eventName: z.enum([
     "PageView",
+    "DemoStarted",
+    "DemoCompleted",
     "CompleteRegistration",
     "FirstProposalCreated",
     "ProposalShared",

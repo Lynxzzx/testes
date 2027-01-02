@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   Building2,
   ChevronDown,
+  ClipboardPaste,
   Clock,
   Gift,
   Layers,
@@ -150,6 +151,31 @@ export function NewProposalForm({
   useEffect(() => {
     if (phase === "streaming") bottomRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
   }, [output, phase]);
+
+  // Recupera o pedido testado na prévia "Experimente a Propoz" (apenas sessionStorage local)
+  useEffect(() => {
+    try {
+      const pending = window.sessionStorage.getItem("propoz_pending_brief");
+      if (pending && pending.trim().length >= 10) {
+        setBrief(pending.trim());
+        window.sessionStorage.removeItem("propoz_pending_brief");
+        toast.success("Trouxemos o pedido que você testou! Agora é só criar sua proposta completa.");
+      }
+    } catch {
+      /* ignora */
+    }
+  }, []);
+
+  async function handlePasteBrief() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) return toast.info("Sua área de transferência está vazia.");
+      setBrief(text.trim());
+      toast.success("Mensagem colada!");
+    } catch {
+      toast.info("Segure dentro da caixa de texto e toque em Colar (ou Ctrl+V).");
+    }
+  }
 
   function applyTestPreset(preset: (typeof TEST_PRESETS)[number]) {
     setTitle(preset.title);
@@ -359,9 +385,18 @@ export function NewProposalForm({
           <Label htmlFor="brief" className="text-base font-semibold">
             Cole a mensagem do cliente aqui
           </Label>
-          <span className="text-xs text-muted-foreground">
-            {brief.length > 0 ? `${brief.length.toLocaleString("pt-BR")} caracteres` : "Ctrl + Enter para gerar"}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePasteBrief}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border bg-muted/40 px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-brand/40 hover:text-brand sm:min-h-8"
+            >
+              <ClipboardPaste className="size-3.5 text-brand" /> Colar
+            </button>
+            <span className="hidden text-xs text-muted-foreground sm:inline">
+              {brief.length > 0 ? `${brief.length.toLocaleString("pt-BR")} caracteres` : "Ctrl + Enter"}
+            </span>
+          </div>
         </div>
 
         <Textarea

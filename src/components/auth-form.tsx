@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { getProviders, signIn } from "next-auth/react";
 import { Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -48,12 +48,35 @@ export function AuthForm({
   const [loading, setLoading] = useState<"form" | "google" | null>(null);
   const [error, setError] = useState(initialError ? ERRORS[initialError] ?? ERRORS.Default : "");
   const [inAppBrowser, setInAppBrowser] = useState(false);
+  const [googleReady, setGoogleReady] = useState(googleEnabled);
+  const [isLocalHost, setIsLocalHost] = useState(false);
 
   useEffect(() => {
     if (typeof navigator !== "undefined") {
-      setInAppBrowser(/FBAN|FBAV|Instagram|Line\/|MicroMessenger/i.test(navigator.userAgent));
+      setInAppBrowser(
+        /FBAN|FBAV|Instagram|TikTok|BytedanceWebview|musical_ly|Line\/|MicroMessenger/i.test(
+          navigator.userAgent
+        )
+      );
     }
-  }, []);
+    if (typeof window !== "undefined") {
+      const host = window.location.hostname;
+      setIsLocalHost(host === "localhost" || host === "127.0.0.1");
+    }
+    if (!googleEnabled) {
+      let active = true;
+      getProviders()
+        .then((providers) => {
+          if (active && providers?.google) {
+            setGoogleReady(true);
+          }
+        })
+        .catch(() => {});
+      return () => {
+        active = false;
+      };
+    }
+  }, [googleEnabled]);
 
   async function handleGoogleLogin() {
     setError("");
@@ -142,14 +165,15 @@ export function AuthForm({
         )}
       </p>
 
-      {googleEnabled && (
+      {googleReady ? (
         <>
           {inAppBrowser && (
             <div className="mt-5 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-950">
               <Info className="mt-0.5 size-4 shrink-0 text-amber-700" />
               <p>
-                Você abriu pelo Instagram/Facebook. Se o login com Google não abrir aqui, use{" "}
-                <strong>email e senha logo abaixo</strong> ou toque em <strong>⋯ → Abrir no navegador</strong>.
+                Você abriu pelo TikTok, Instagram ou Facebook. Se o login com Google não abrir
+                aqui, use <strong>email e senha logo abaixo</strong> ou toque em{" "}
+                <strong>⋯ → Abrir no navegador</strong>.
               </p>
             </div>
           )}
@@ -171,9 +195,31 @@ export function AuthForm({
             <div className="h-px flex-1 bg-border" /> ou usar email e senha <div className="h-px flex-1 bg-border" />
           </div>
         </>
+      ) : (
+        isLocalHost && (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-7 h-12 w-full gap-3 border-dashed border-border/90 bg-muted/30 text-base font-medium text-muted-foreground sm:text-sm"
+              size="lg"
+              disabled
+            >
+              <GoogleIcon />
+              Continuar com Google
+            </Button>
+            <p className="mt-2 text-center text-xs text-amber-700">
+              Ambiente local: preencha <code>GOOGLE_CLIENT_ID</code> e{" "}
+              <code>GOOGLE_CLIENT_SECRET</code> no <code>.env.local</code> para testar em localhost.
+            </p>
+            <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
+              <div className="h-px flex-1 bg-border" /> ou usar email e senha <div className="h-px flex-1 bg-border" />
+            </div>
+          </>
+        )
       )}
 
-      <form onSubmit={onSubmit} className={googleEnabled ? "space-y-4" : "mt-8 space-y-4"}>
+      <form onSubmit={onSubmit} className={googleReady || isLocalHost ? "space-y-4" : "mt-8 space-y-4"}>
         {mode === "register" && (
           <div className="space-y-2">
             <Label htmlFor="name">Seu nome</Label>

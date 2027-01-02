@@ -12,6 +12,8 @@ export type AcquisitionParams = {
 
 export type AllowedMetaEvent =
   | "PageView"
+  | "DemoStarted"
+  | "DemoCompleted"
   | "CompleteRegistration"
   | "FirstProposalCreated"
   | "ProposalShared"
@@ -68,6 +70,20 @@ function setFbcCookie(fbclid: string) {
   document.cookie = `_fbc=${encodeURIComponent(fbc)}; path=/; max-age=${90 * 24 * 3600}; SameSite=Lax`;
 }
 
+function classifyOrganicSourceFromReferrer(referrer: string): string {
+  if (!referrer) return "direct";
+  const lower = referrer.toLowerCase();
+  if (lower.includes("tiktok.com")) return "tiktok";
+  if (lower.includes("instagram.com")) return "instagram";
+  if (lower.includes("facebook.com") || lower.includes("fb.com") || lower.includes("l.wl.co")) {
+    return "facebook";
+  }
+  if (lower.includes("google.")) return "google_organic";
+  if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "youtube";
+  if (lower.includes("linkedin.com")) return "linkedin";
+  return "referral";
+}
+
 export function captureAcquisitionFromUrl() {
   if (typeof window === "undefined") return;
   try {
@@ -93,6 +109,20 @@ export function captureAcquisitionFromUrl() {
       if (fbclid && getCookieConsent() === "accepted") {
         setFbcCookie(fbclid);
       }
+      return;
+    }
+
+    // Se ainda não há origem salva, classifica tráfego orgânico via referrer (TikTok, Instagram, Google, etc.)
+    if (!window.localStorage.getItem(ACQUISITION_KEY)) {
+      const ref = typeof document !== "undefined" ? document.referrer : "";
+      const refOrigin = ref && !ref.includes(window.location.hostname) ? ref : "";
+      const organicSource = classifyOrganicSourceFromReferrer(refOrigin);
+      const next: AcquisitionParams = {
+        utmSource: organicSource,
+        utmMedium: organicSource === "direct" ? "none" : "organic",
+        landingPath: window.location.pathname.slice(0, 160),
+      };
+      window.localStorage.setItem(ACQUISITION_KEY, JSON.stringify(next));
     }
   } catch {
     /* ignora erros de storage */

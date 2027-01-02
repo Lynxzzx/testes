@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Eye, FileText, Lock, Plus, Search } from "lucide-react";
+import { ActivationChecklist } from "@/components/dashboard/activation-checklist";
 import { PageHeader } from "@/components/dashboard/page-header";
 import { ProposalActions } from "@/components/dashboard/proposal-actions";
 import { ProposalsAnalytics } from "@/components/dashboard/proposals-analytics";
@@ -69,6 +70,9 @@ export default async function DashboardPage({
   ]);
 
   const isEmpty = allPeriodProposals.length === 0 && !q && !status;
+  const hasBrand = Boolean(user.company?.logo || user.brandSlug);
+  const hasShared = proposals.some((p) => p.status === "sent" || p.status === "approved" || p.status === "final");
+  const hasViewed = proposals.some((p) => (p.viewCount ?? 0) > 0);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:py-10">
@@ -91,6 +95,13 @@ export default async function DashboardPage({
             </Button>
           </div>
         }
+      />
+
+      <ActivationChecklist
+        hasProposal={allPeriodProposals.length > 0}
+        hasBrand={hasBrand}
+        hasShared={hasShared}
+        hasViewed={hasViewed}
       />
 
       {isEmpty ? (

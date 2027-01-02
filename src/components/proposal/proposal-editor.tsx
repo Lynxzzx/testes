@@ -118,6 +118,7 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
   const [duplicating, setDuplicating] = useState(false);
   const [simplifying, setSimplifying] = useState(false);
   const [beforeSimplifyContent, setBeforeSimplifyContent] = useState<string | null>(null);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedWhats, setCopiedWhats] = useState(false);
@@ -544,51 +545,64 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
             Baixar PDF
           </Button>
 
-          {/* Ações secundárias agrupadas (Lei de Hick + Navalha de Occam) */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="size-10 sm:size-9"
-                title="Mais opções"
-              >
-                <MoreHorizontal className="size-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              <DropdownMenuItem asChild>
-                <Link href={publicPath} target="_blank">
-                  <ExternalLink className="size-4" />
-                  Ver como o cliente recebe
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={handleDuplicate}
-                disabled={duplicating || status === "generating"}
-              >
-                {duplicating ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <CopyPlus className="size-4" />
-                )}
-                Duplicar proposta
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onSelect={handleCopy}
-                disabled={!content || status === "generating"}
-              >
-                {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
-                Copiar texto (Markdown)
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={handleDelete}>
-                <Trash2 className="size-4" />
-                Excluir proposta
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* Ações secundárias agrupadas (Dropdown no desktop, Bottom Sheet no mobile) */}
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={() => setMobileSheetOpen(true)}
+            className="size-11 sm:hidden"
+            aria-label="Mais opções"
+          >
+            <MoreHorizontal className="size-4" />
+          </Button>
+          <div className="hidden sm:block">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="size-9"
+                  title="Mais opções"
+                  aria-label="Mais opções"
+                >
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem asChild>
+                  <Link href={publicPath} target="_blank">
+                    <ExternalLink className="size-4" />
+                    Ver como o cliente recebe
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={handleDuplicate}
+                  disabled={duplicating || status === "generating"}
+                >
+                  {duplicating ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <CopyPlus className="size-4" />
+                  )}
+                  Duplicar proposta
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onSelect={handleCopy}
+                  disabled={!content || status === "generating"}
+                >
+                  {copied ? <Check className="size-4 text-emerald-600" /> : <Copy className="size-4" />}
+                  Copiar texto (Markdown)
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={handleDelete}>
+                  <Trash2 className="size-4" />
+                  Excluir proposta
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </div>
 
@@ -1044,6 +1058,74 @@ export function ProposalEditor({ initial }: { initial: ProposalData }) {
             <MessageCircle />
             Enviar no WhatsApp
           </Button>
+        </div>
+      )}
+      {/* Bottom Sheet de ações secundárias no mobile */}
+      {mobileSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-slate-950/50 backdrop-blur-xs sm:hidden"
+          onClick={() => setMobileSheetOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mais opções da proposta"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full rounded-t-2xl border-t bg-background p-4 shadow-2xl"
+            style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)" }}
+          >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted" />
+            <div className="space-y-1">
+              <Link
+                href={publicPath}
+                target="_blank"
+                onClick={() => setMobileSheetOpen(false)}
+                className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-muted"
+              >
+                <ExternalLink className="size-4 text-brand" /> Ver como o cliente recebe
+              </Link>
+              <button
+                type="button"
+                disabled={duplicating || status === "generating"}
+                onClick={() => {
+                  setMobileSheetOpen(false);
+                  void handleDuplicate();
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium hover:bg-muted disabled:opacity-50"
+              >
+                <CopyPlus className="size-4 text-muted-foreground" /> Duplicar proposta
+              </button>
+              <button
+                type="button"
+                disabled={!content || status === "generating"}
+                onClick={() => {
+                  setMobileSheetOpen(false);
+                  void handleCopy();
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium hover:bg-muted disabled:opacity-50"
+              >
+                <Copy className="size-4 text-muted-foreground" /> Copiar texto (Markdown)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileSheetOpen(false);
+                  void handleDelete();
+                }}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 className="size-4" /> Excluir proposta
+              </button>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setMobileSheetOpen(false)}
+              className="mt-3 min-h-12 w-full"
+            >
+              Fechar
+            </Button>
+          </div>
         </div>
       )}
     </div>

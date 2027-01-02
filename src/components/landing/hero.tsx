@@ -18,12 +18,12 @@ export function Hero() {
             ele abriu ou aprovou.
           </p>
 
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <div id="hero-primary-cta" className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Button
               asChild
               size="lg"
               variant="brand"
-              className="h-12 w-full px-7 text-base font-semibold sm:w-auto sm:text-sm"
+              className="h-12 w-full px-7 text-base font-semibold transition-transform active:scale-[0.98] sm:w-auto sm:text-sm"
             >
               <Link href="/cadastro">
                 Criar minha proposta grátis <ArrowRight />
@@ -33,7 +33,7 @@ export function Hero() {
               asChild
               size="lg"
               variant="outline"
-              className="h-12 w-full text-base sm:w-auto sm:text-sm"
+              className="h-12 w-full text-base transition-transform active:scale-[0.98] sm:w-auto sm:text-sm"
             >
               <Link href="/demo">
                 <Eye className="size-4" /> Ver uma proposta funcionando
@@ -41,12 +41,9 @@ export function Hero() {
             </Button>
           </div>
 
-          <p className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="size-3.5 text-emerald-600" /> 3 propostas grátis por mês
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="size-3.5 text-emerald-600" /> Sem cartão de crédito
+          <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
+              <CheckCircle2 className="size-3.5 text-emerald-600" /> 3 propostas grátis por mês. Sem cartão.
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="size-3.5 text-emerald-600" /> Cadastro rápido com Google
