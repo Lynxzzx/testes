@@ -21,7 +21,14 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "2mb" },
   },
-  webpack: (config) => {
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        sharp$: false,
+        "onnxruntime-node$": false,
+      };
+    }
     config.watchOptions = {
       ...config.watchOptions,
       ignored: /(?:node_modules|\.git|DumpStack\.log\.tmp|System Volume Information|pagefile\.sys|swapfile\.sys|hiberfil\.sys)/i,

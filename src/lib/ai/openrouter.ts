@@ -445,16 +445,19 @@ export async function transcribeAudioWithOpenRouter(
     if (!res.ok) {
       const errText = await res.text().catch(() => "");
       const classified = classifyHttpError(res.status, errText, transcriptionModel);
+      const isCreditsRequired = res.status === 402;
       logAIEvent({
         task: "audio_transcription",
         model: transcriptionModel,
         latencyMs,
         usedFallback: false,
         ok: false,
-        errorCode: classified.code,
+        errorCode: isCreditsRequired ? "credits_required" : classified.code,
       });
       throw new AIError(
-        `O modelo de transcrição configurado (${transcriptionModel}) está indisponível no momento no catálogo OpenRouter. Use o ditado ao vivo no microfone ou cole a mensagem.`,
+        isCreditsRequired
+          ? `O modelo de transcrição configurado (${transcriptionModel}) no OpenRouter exige saldo mínimo de áudio (HTTP 402). Use o transcritor local gratuito, o ditado ao vivo ou configure GROQ_API_KEY.`
+          : `O modelo de transcrição configurado (${transcriptionModel}) está indisponível no momento no catálogo OpenRouter. Use o ditado ao vivo no microfone ou cole a mensagem.`,
         503,
         false,
         "unavailable"

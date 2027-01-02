@@ -192,6 +192,29 @@ await test("Transcription endpoint uses fish-audio/transcribe-2-pro:free and nev
   assert.equal(calls[0].model, "fish-audio/transcribe-2-pro:free");
 });
 
+await test("Transcription endpoint reports HTTP 402 clearly without paid fallback", async () => {
+  const calls = [];
+  const fakeFetch = async (url, init) => {
+    calls.push({ url, model: JSON.parse(init.body).model });
+    return new Response(
+      JSON.stringify({ error: { message: "This request requires at least $0.50 in balance for audio." } }),
+      { status: 402 }
+    );
+  };
+  await assert.rejects(
+    () =>
+      aiMod.transcribeAudioWithOpenRouter(Buffer.from("abc"), "wav", {
+        fetchImpl: fakeFetch,
+      }),
+    (err) =>
+      err.status === 503 &&
+      err.message.includes("fish-audio/transcribe-2-pro:free") &&
+      err.message.includes("402")
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].model, "fish-audio/transcribe-2-pro:free");
+});
+
 await test("Rate limiter enforces max requests per window", () => {
   aiMod.resetRateLimitForTests();
   const r1 = aiMod.checkRateLimit("ip:1", { limit: 2, windowMs: 1000, now: 100 });
