@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Download,
@@ -18,7 +18,11 @@ import {
   type SignatureResult,
 } from "@/components/proposal/signature-modal";
 import { Button } from "@/components/ui/button";
-import { extractProposalTotalBrl, formatBrl } from "@/lib/proposal-charts";
+import {
+  extractPackagesFromMarkdown,
+  extractProposalTotalBrl,
+  formatBrl,
+} from "@/lib/proposal-charts";
 import type { PublicProposalData } from "@/lib/public-proposal-loader";
 import { cn, formatDate } from "@/lib/utils";
 
@@ -68,12 +72,44 @@ export function PublicProposalView({
   const c = proposal.company;
   const brandColor =
     c?.brandColor && /^#[0-9a-fA-F]{6}$/.test(c.brandColor) ? c.brandColor : "#4f46e5";
-  const totalBrl = extractProposalTotalBrl(proposal.content);
+
+  const packages = useMemo(() => extractPackagesFromMarkdown(proposal.content), [proposal.content]);
+  const defaultPkg = useMemo(
+    () => packages.find((p) => p.recommended) ?? packages[0] ?? null,
+    [packages]
+  );
+  const [selectedPkgName, setSelectedPkgName] = useState<string>(
+    proposal.selectedPackageName || defaultPkg?.name || ""
+  );
+  const activePkg = useMemo(
+    () =>
+      packages.find((p) => p.name.toLowerCase() === selectedPkgName.toLowerCase()) ??
+      defaultPkg,
+    [packages, selectedPkgName, defaultPkg]
+  );
+
+  const fallbackTotalBrl = useMemo(
+    () => extractProposalTotalBrl(proposal.content),
+    [proposal.content]
+  );
+  const totalBrl =
+    (isApproved && proposal.selectedPackageAmount && proposal.selectedPackageAmount > 0
+      ? proposal.selectedPackageAmount
+      : activePkg?.amount) || fallbackTotalBrl;
+
+  const sectionLinks = useMemo(() => {
+    const matches = proposal.content.match(/^##\s+(.+)$/gm) ?? [];
+    return matches
+      .map((line) => line.replace(/^##\s+/, "").trim())
+      .slice(0, 6);
+  }, [proposal.content]);
+
   const contactLine = [c?.email, c?.phone, c?.website].filter(Boolean).join("  ·  ");
 
   function handleSigned(res: SignatureResult) {
     setStatus("approved");
     setJustSigned(true);
+    if (res.selectedPackageName) setSelectedPkgName(res.selectedPackageName);
     setSignature({
       signerName: res.signerName,
       signerDocument: res.signerDocument,
@@ -214,15 +250,60 @@ export function PublicProposalView({
             </div>
           </div>
 
+          {/* Navegação rápida entre seções no mobile e desktop */}
+          {sectionLinks.length >= 2 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto border-b bg-slate-50/70 px-4 py-2 sm:px-12">
+              {sectionLinks.map((label) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => {
+                    const headings = Array.from(document.querySelectorAll("article h2"));
+                    const found = headings.find((h) => h.textContent?.trim() === label);
+                    found?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  className="shrink-0 rounded-full border bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900"
+                >
+                  {label.replace(/^\d+\.\s*/, "")}
+                </button>
+              ))}
+              {!isApproved && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    document
+                      .getElementById("aceite-proposta")
+                      ?.scrollIntoView({ behavior: "smooth" })
+                  }
+                  className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold text-white"
+                  style={{ backgroundColor: brandColor }}
+                >
+                  Aprovar
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Conteúdo renderizado */}
-          <div className="px-5 py-7 sm:px-12 sm:py-12">
+          <div className="px-4 py-6 sm:px-12 sm:py-12">
             <div
               className="mb-5 h-1.5 w-12 rounded-full"
               style={{ backgroundColor: brandColor }}
             />
+            {packages.length > 0 && !isApproved && (
+              <p className="mb-4 text-xs text-slate-500">
+                Toque em uma das opções de pacote abaixo para selecionar antes de aprovar.
+              </p>
+            )}
             <Markdown
               content={proposal.content}
               brandColor={brandColor}
+              selectedPackageName={packages.length > 0 ? selectedPkgName : undefined}
+              onSelectPackage={
+                !isApproved && packages.length > 0
+                  ? (pkg) => setSelectedPkgName(pkg.name)
+                  : undefined
+              }
               className="prose-p:text-[15.5px] prose-p:leading-relaxed sm:prose-p:text-base"
             />
           </div>
@@ -350,6 +431,17 @@ export function PublicProposalView({
                       {signature.signerIp || "Verificado"}
                     </span>
                   </div>
+                  {(selectedPkgName || proposal.selectedPackageName) && (
+                    <div className="rounded-lg border bg-emerald-50/70 p-3 sm:col-span-2">
+                      <span className="block text-[10px] font-medium uppercase text-emerald-700">
+                        Pacote selecionado
+                      </span>
+                      <span className="mt-0.5 block font-semibold text-emerald-950">
+                        {selectedPkgName || proposal.selectedPackageName}
+                        {totalBrl > 0 ? ` · ${formatBrl(totalBrl)}` : ""}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {signature.signatureImage ? (
@@ -385,7 +477,7 @@ export function PublicProposalView({
               <div className="flex w-full shrink-0 flex-col items-stretch gap-2 sm:w-auto sm:items-end">
                 {totalBrl > 0 && (
                   <span className="text-xs text-slate-500">
-                    Investimento total:{" "}
+                    {activePkg ? `${activePkg.name}: ` : "Investimento total: "}
                     <strong className="font-mono text-slate-900">{formatBrl(totalBrl)}</strong>
                   </span>
                 )}
@@ -463,6 +555,7 @@ export function PublicProposalView({
         defaultName={proposal.clientName}
         brandColor={brandColor}
         totalFormatted={totalBrl > 0 ? formatBrl(totalBrl) : null}
+        selectedPackageName={packages.length > 0 ? selectedPkgName : null}
         demoMode={demoMode}
         onSuccess={handleSigned}
       />

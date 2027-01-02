@@ -28,6 +28,8 @@ export type SignatureResult = {
   signatureImage: string;
   signedAt: string;
   signerIp: string;
+  selectedPackageName?: string;
+  selectedPackageAmount?: number;
 };
 
 export function SignatureModal({
@@ -38,6 +40,7 @@ export function SignatureModal({
   defaultName = "",
   brandColor = "#4f46e5",
   totalFormatted,
+  selectedPackageName,
   demoMode = false,
   onSuccess,
 }: {
@@ -48,6 +51,7 @@ export function SignatureModal({
   defaultName?: string;
   brandColor?: string;
   totalFormatted?: string | null;
+  selectedPackageName?: string | null;
   demoMode?: boolean;
   onSuccess: (res: SignatureResult) => void;
 }) {
@@ -153,7 +157,7 @@ export function SignatureModal({
     setSubmitting(true);
     try {
       if (demoMode) {
-        await new Promise((r) => setTimeout(r, 450));
+        await new Promise((r) => setTimeout(r, 350));
         toast.success("Simulação concluída! É assim que seu cliente aprova na hora.");
         onSuccess({
           signerName: signerName.trim(),
@@ -161,6 +165,7 @@ export function SignatureModal({
           signatureImage,
           signedAt: new Date().toISOString(),
           signerIp: "Simulação · Modo Cliente",
+          selectedPackageName: selectedPackageName || undefined,
         });
         onClose();
         return;
@@ -174,6 +179,7 @@ export function SignatureModal({
           signerDocument: signerDocument.trim(),
           signatureImage,
           email: email.trim(),
+          selectedPackageName: selectedPackageName || "",
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -188,6 +194,8 @@ export function SignatureModal({
         signatureImage: data.signatureImage || signatureImage,
         signedAt: data.signedAt || new Date().toISOString(),
         signerIp: data.signerIp || "",
+        selectedPackageName: data.selectedPackageName || selectedPackageName || undefined,
+        selectedPackageAmount: data.selectedPackageAmount || undefined,
       });
       onClose();
     } catch (err) {
@@ -215,6 +223,7 @@ export function SignatureModal({
             </h3>
             <p className="text-xs text-slate-500">
               {proposalTitle}
+              {selectedPackageName ? ` · Pacote: ${selectedPackageName}` : ""}
               {totalFormatted ? ` · ${totalFormatted}` : ""}
             </p>
           </div>
@@ -227,6 +236,33 @@ export function SignatureModal({
             <X className="size-4" />
           </button>
         </div>
+
+        {demoMode && (
+          <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-50/70 p-3.5">
+            <p className="text-xs text-emerald-950">
+              <strong>Modo demonstração:</strong> você não precisa informar CPF nem dados reais.
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              className="mt-2.5 h-auto min-h-11 w-full whitespace-normal bg-emerald-600 px-3 py-2.5 text-center text-xs font-semibold leading-snug text-white hover:bg-emerald-700"
+              onClick={() => {
+                toast.success("Aprovação simulada! Nenhum dado pessoal foi coletado.");
+                onSuccess({
+                  signerName: "Cliente Exemplo (Simulação)",
+                  signerDocument: "Demonstração sem documento",
+                  signatureImage: "",
+                  signedAt: new Date().toISOString(),
+                  signerIp: "Simulação · Modo Cliente",
+                  selectedPackageName: selectedPackageName || undefined,
+                });
+                onClose();
+              }}
+            >
+              <CheckCircle2 className="size-4 shrink-0" /> Simular aprovação em 1 clique
+            </Button>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="space-y-1.5">
@@ -299,15 +335,21 @@ export function SignatureModal({
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t pt-4">
-            <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
+          <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-end">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={onClose}
+              disabled={submitting}
+              className="min-h-11 w-full sm:min-h-10 sm:w-auto"
+            >
               Cancelar
             </Button>
             <Button
               type="submit"
               disabled={submitting}
               style={{ backgroundColor: brandColor }}
-              className="text-white hover:opacity-95"
+              className="min-h-11 w-full text-white hover:opacity-95 sm:min-h-10 sm:w-auto"
             >
               {submitting ? (
                 <Loader2 className="animate-spin" />

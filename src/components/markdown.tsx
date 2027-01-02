@@ -3,13 +3,14 @@
 import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { BarChart3, CalendarRange, Star } from "lucide-react";
+import { BarChart3, CalendarRange, CheckCircle2, Star } from "lucide-react";
 import { sanitizeProposalMarkdown } from "@/lib/ai/prompts";
 import {
   extractInvestmentChart,
   extractPackagesComparison,
   extractTimelineChart,
   formatBrl,
+  type PackageOption,
 } from "@/lib/proposal-charts";
 import { cn } from "@/lib/utils";
 
@@ -75,11 +76,15 @@ export function Markdown({
   className,
   streaming,
   brandColor = "#4f46e5",
+  selectedPackageName,
+  onSelectPackage,
 }: {
   content: string;
   className?: string;
   streaming?: boolean;
   brandColor?: string;
+  selectedPackageName?: string | null;
+  onSelectPackage?: (pkg: PackageOption) => void;
 }) {
   const cleaned = sanitizeProposalMarkdown(content);
 
@@ -113,50 +118,75 @@ export function Markdown({
             if (packages) {
               return (
                 <div className="not-prose my-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-                  {packages.map((pkg, idx) => (
-                    <div
-                      key={`${idx}-${pkg.name}`}
-                      className={cn(
-                        "relative flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-xs transition-all",
-                        pkg.recommended ? "ring-2 shadow-md" : "border-slate-200"
-                      )}
-                      style={
-                        pkg.recommended
-                          ? { borderColor: brandColor, boxShadow: `0 8px 24px -8px ${brandColor}35` }
-                          : undefined
-                      }
-                    >
-                      <div>
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-base font-semibold text-slate-900">{pkg.name}</span>
-                          {pkg.recommended && (
+                  {packages.map((pkg, idx) => {
+                    const isSelected = selectedPackageName
+                      ? pkg.name.toLowerCase() === selectedPackageName.toLowerCase()
+                      : pkg.recommended;
+                    const interactive = Boolean(onSelectPackage);
+                    const Wrapper = interactive ? "button" : "div";
+
+                    return (
+                      <Wrapper
+                        key={`${idx}-${pkg.name}`}
+                        {...(interactive
+                          ? {
+                              type: "button" as const,
+                              onClick: () => onSelectPackage?.(pkg),
+                            }
+                          : {})}
+                        className={cn(
+                          "relative flex flex-col justify-between rounded-2xl border bg-white p-5 text-left shadow-xs transition-all",
+                          interactive && "cursor-pointer hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand",
+                          isSelected ? "ring-2 shadow-md" : "border-slate-200"
+                        )}
+                        style={
+                          isSelected
+                            ? { borderColor: brandColor, boxShadow: `0 8px 24px -8px ${brandColor}35` }
+                            : undefined
+                        }
+                      >
+                        <div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-base font-semibold text-slate-900">{pkg.name}</span>
+                            {pkg.recommended && (
+                              <span
+                                className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                                style={{ backgroundColor: brandColor }}
+                              >
+                                <Star className="size-3 fill-current" /> Recomendada
+                              </span>
+                            )}
+                          </div>
+                          {pkg.description && (
+                            <p className="mt-3 text-sm leading-relaxed text-slate-600">
+                              {pkg.description}
+                            </p>
+                          )}
+                        </div>
+                        <div className="mt-5 flex items-end justify-between gap-2 border-t pt-4">
+                          <div>
+                            <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                              Investimento
+                            </span>
                             <span
-                              className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-white"
+                              className="mt-0.5 block font-mono text-xl font-bold"
+                              style={{ color: isSelected ? brandColor : "#0f172a" }}
+                            >
+                              {pkg.priceText}
+                            </span>
+                          </div>
+                          {interactive && isSelected && (
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white"
                               style={{ backgroundColor: brandColor }}
                             >
-                              <Star className="size-3 fill-current" /> Recomendada
+                              <CheckCircle2 className="size-3" /> Selecionado
                             </span>
                           )}
                         </div>
-                        {pkg.description && (
-                          <p className="mt-3 text-sm leading-relaxed text-slate-600">
-                            {pkg.description}
-                          </p>
-                        )}
-                      </div>
-                      <div className="mt-5 border-t pt-4">
-                        <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                          Investimento
-                        </span>
-                        <span
-                          className="mt-0.5 block font-mono text-xl font-bold"
-                          style={{ color: pkg.recommended ? brandColor : "#0f172a" }}
-                        >
-                          {pkg.priceText}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                      </Wrapper>
+                    );
+                  })}
                 </div>
               );
             }

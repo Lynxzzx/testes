@@ -244,6 +244,8 @@ export type PdfSignature = {
   signatureImage?: string | null;
   signedAt?: Date | string | null;
   signerIp?: string | null;
+  selectedPackageName?: string | null;
+  selectedPackageAmount?: number | null;
 };
 
 /**
@@ -939,6 +941,15 @@ export function ProposalDocument({
                   <Text style={{ fontSize: 8.5, color: INK }}>
                     <Text style={s.bold}>IP de registro: </Text>
                     {sanitize(signature.signerIp)}
+                  </Text>
+                ) : null}
+                {signature?.selectedPackageName ? (
+                  <Text style={{ fontSize: 8.5, color: INK }}>
+                    <Text style={s.bold}>Pacote escolhido: </Text>
+                    {sanitize(signature.selectedPackageName)}
+                    {signature.selectedPackageAmount && signature.selectedPackageAmount > 0
+                      ? ` (${sanitize(formatBrl(signature.selectedPackageAmount))})`
+                      : ""}
                   </Text>
                 ) : null}
               </View>

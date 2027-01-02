@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 import { connectDB } from "@/lib/db";
+import { extractPackagesFromMarkdown } from "@/lib/proposal-charts";
 import { Activity } from "@/models/Activity";
 import { Client } from "@/models/Client";
 import { Proposal } from "@/models/Proposal";
@@ -17,6 +18,7 @@ const approveSchema = z.object({
       "Assinatura inválida"
     ),
   email: z.string().trim().max(160).optional().default(""),
+  selectedPackageName: z.string().trim().max(100).optional().default(""),
 });
 
 function getClientIp(req: Request): string {
@@ -47,13 +49,37 @@ export async function POST(
     );
   }
 
-  const { signerName, signerDocument, signatureImage, email } = parsed.data;
+  const { signerName, signerDocument, signatureImage, email, selectedPackageName } = parsed.data;
   const signerIp = getClientIp(req);
 
   await connectDB();
   const proposal = await Proposal.findById(id);
   if (!proposal || !proposal.content) {
     return NextResponse.json({ error: "Proposta não encontrada" }, { status: 404 });
+  }
+
+  // Validação server-side de pacote (nunca confia em preço enviado pelo frontend)
+  const availablePackages = extractPackagesFromMarkdown(proposal.content);
+  let verifiedPackageName = "";
+  let verifiedPackageAmount = 0;
+
+  if (availablePackages.length > 0) {
+    const requested = selectedPackageName.trim().toLowerCase();
+    const matched = requested
+      ? availablePackages.find((p) => p.name.trim().toLowerCase() === requested)
+      : availablePackages.find((p) => p.recommended) || availablePackages[0];
+
+    if (requested && !matched) {
+      return NextResponse.json(
+        { error: "O pacote selecionado não corresponde a uma opção válida desta proposta." },
+        { status: 400 }
+      );
+    }
+
+    if (matched) {
+      verifiedPackageName = matched.name;
+      verifiedPackageAmount = matched.amount ?? 0;
+    }
   }
 
   const now = new Date();
@@ -69,6 +95,11 @@ export async function POST(
   proposal.signatureImage = signatureImage;
   proposal.signedAt = now;
   proposal.signerIp = signerIp;
+  if (verifiedPackageName) {
+    proposal.selectedPackageName = verifiedPackageName;
+    proposal.selectedPackageAmount = verifiedPackageAmount;
+    if (verifiedPackageAmount > 0) proposal.dealValue = verifiedPackageAmount;
+  }
 
   await proposal.save();
 
@@ -82,7 +113,9 @@ export async function POST(
       proposal: proposal._id,
       type: "proposal_approved",
       title: "Proposta aprovada e assinada digitalmente!",
-      description: `Assinada por ${signerName} (Doc: ${signerDocument}) · IP: ${signerIp}`,
+      description: `Assinada por ${signerName} (Doc: ${signerDocument})${
+        verifiedPackageName ? ` · Pacote: ${verifiedPackageName}` : ""
+      } · IP: ${signerIp}`,
     }),
   ]).catch(() => {});
 
@@ -94,5 +127,7 @@ export async function POST(
     signatureImage,
     signedAt: now.toISOString(),
     signerIp,
+    selectedPackageName: verifiedPackageName,
+    selectedPackageAmount: verifiedPackageAmount,
   });
 }

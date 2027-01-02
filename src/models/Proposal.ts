@@ -98,6 +98,8 @@ const ProposalSchema = new Schema(
     signatureImage: { type: String, default: "" },
     signedAt: { type: Date },
     signerIp: { type: String, default: "" },
+    selectedPackageName: { type: String, default: "" },
+    selectedPackageAmount: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

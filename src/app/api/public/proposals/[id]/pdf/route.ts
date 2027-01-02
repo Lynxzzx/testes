@@ -56,6 +56,8 @@ export async function GET(
               signatureImage: proposal.signatureImage || "",
               signedAt: proposal.signedAt || proposal.approvedAt || null,
               signerIp: proposal.signerIp || "",
+              selectedPackageName: proposal.selectedPackageName || "",
+              selectedPackageAmount: proposal.selectedPackageAmount || 0,
             }
           : null,
     }) as unknown as React.ReactElement<DocumentProps>;

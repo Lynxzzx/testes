@@ -328,3 +328,44 @@ export function extractProposalTotalBrl(markdown: string): number {
   }
   return recommendedPkgVal || firstPkgVal || sum;
 }
+
+/**
+ * Extrai opções de pacote diretamente do Markdown no servidor ou cliente
+ * para seleção interativa e validação antifraude no aceite.
+ */
+export function extractPackagesFromMarkdown(markdown: string): PackageOption[] {
+  if (!markdown) return [];
+  const lines = markdown.split(/\r?\n/);
+
+  let i = 0;
+  while (i < lines.length - 2) {
+    const headerLine = lines[i].trim();
+    const sepLine = lines[i + 1].trim();
+    if (
+      headerLine.includes("|") &&
+      /^\|?[\s\-:|]+\|[\s\-:|]+\|?$/.test(sepLine)
+    ) {
+      const headers = headerLine
+        .split("|")
+        .map((c) => c.trim())
+        .filter(Boolean);
+      const rows: string[][] = [];
+      let j = i + 2;
+      while (j < lines.length && lines[j].trim().includes("|")) {
+        const cells = lines[j]
+          .split("|")
+          .map((c) => c.trim())
+          .filter(Boolean);
+        if (cells.length >= 2) rows.push(cells);
+        j += 1;
+      }
+      const parsed = extractPackagesComparison(headers, rows);
+      if (parsed && parsed.length >= 2) return parsed;
+      i = j;
+      continue;
+    }
+    i += 1;
+  }
+
+  return [];
+}

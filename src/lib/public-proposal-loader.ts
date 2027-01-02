@@ -26,6 +26,8 @@ export type PublicProposalData = {
   signatureImage?: string;
   signedAt?: string | null;
   signerIp?: string;
+  selectedPackageName?: string;
+  selectedPackageAmount?: number;
   watermark: boolean;
   introMedia?: IntroMediaPayload | null;
   demoAudioText?: string;
@@ -114,6 +116,8 @@ export async function loadPublicProposalData(
     signatureImage: proposal.signatureImage ?? "",
     signedAt: proposal.signedAt ? proposal.signedAt.toISOString() : null,
     signerIp: proposal.signerIp ?? "",
+    selectedPackageName: proposal.selectedPackageName ?? "",
+    selectedPackageAmount: proposal.selectedPackageAmount ?? 0,
     watermark: plan.watermark,
     introMedia,
     company: {
